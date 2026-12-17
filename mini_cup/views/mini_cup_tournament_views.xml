@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mini_cup_tournament_tree" model="ir.ui.view">
+        <field name="name">mini_cup.tournament.tree</field>
+        <field name="model">mini_cup.tournament</field>
+        <field name="arch" type="xml">
+            <tree string="Turnamen Mini Cup"
+                  decoration-info="state == 'ongoing'"
+                  decoration-success="state == 'done'"
+                  decoration-muted="state == 'cancelled'">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="sport_id"/>
+                <field name="best_of_label"/>
+                <field name="division_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                <field name="date_start"/>
+                <field name="date_end" optional="show"/>
+                <field name="participant_count" string="Peserta"/>
+                <field name="match_done_count" string="Selesai"/>
+                <field name="match_count" string="Total Match"/>
+                <field name="state" widget="badge"
+                       decoration-muted="state == 'draft'"
+                       decoration-info="state == 'ongoing'"
+                       decoration-success="state == 'done'"
+                       decoration-danger="state == 'cancelled'"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_mini_cup_tournament_form" model="ir.ui.view">
+        <field name="name">mini_cup.tournament.form</field>
+        <field name="model">mini_cup.tournament</field>
+        <field name="arch" type="xml">
+            <form string="Turnamen Mini Cup">
+                <header>
+                    <button name="action_start" type="object" string="Mulai Turnamen"
+                            class="btn-primary" states="draft"/>
+                    <button name="action_open_generate_schedule_wizard" type="object"
+                            string="Generate Jadwal Round Robin"
+                            class="btn-secondary" states="draft,ongoing"/>
+                    <button name="action_recompute_standings" type="object"
+                            string="Hitung Ulang Klasemen"
+                            class="btn-secondary" states="draft,ongoing,done"/>
+                    <button name="action_print_standing_report" type="object"
+                            string="Cetak Klasemen (PDF)"
+                            class="btn-secondary" states="ongoing,done"/>
+                    <button name="action_done" type="object" string="Selesaikan Turnamen"
+                            class="btn-success" states="ongoing"/>
+                    <button name="action_reset_draft" type="object" string="Kembalikan ke Draft"
+                            states="ongoing,done,cancelled"/>
+                    <button name="action_cancel" type="object" string="Batalkan"
+                            states="draft,ongoing"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,ongoing,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_participants" type="object"
+                                class="oe_stat_button" icon="fa-users">
+                            <field name="participant_count" widget="statinfo" string="Peserta"/>
+                        </button>
+                        <button name="action_view_matches" type="object"
+                                class="oe_stat_button" icon="fa-table">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value">
+                                    <field name="match_done_count"/> / <field name="match_count"/>
+                                </span>
+                                <span class="o_stat_text">Pertandingan</span>
+                            </div>
+                        </button>
+                        <button name="action_view_standings" type="object"
+                                class="oe_stat_button" icon="fa-trophy">
+                            <field name="standing_count" widget="statinfo" string="Klasemen"/>
+                        </button>
+                    </div>
+
+                    <div class="oe_title">
+                        <span class="o_form_label"><field name="code" readonly="1"/></span>
+                        <h1>
+                            <field name="name" placeholder="Contoh: Mini Cup Tenis Meja 2026"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group string="Informasi Turnamen">
+                            <field name="sport_id" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="scoring_type" invisible="1"/>
+                            <field name="best_of_label" readonly="1"/>
+                            <field name="division_ids" widget="many2many_tags"
+                                   options="{'color_field': 'color', 'no_create': True}"
+                                   attrs="{'readonly': [('state', 'in', ('done', 'cancelled'))]}"/>
+                        </group>
+                        <group string="Jadwal &amp; Lokasi">
+                            <field name="date_start"/>
+                            <field name="date_end"/>
+                            <field name="location" placeholder="Contoh: Gedung Olahraga / Ruang Rekreasi"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Klasemen" name="standings">
+                            <field name="standing_ids" readonly="1">
+                                <tree decoration-success="rank == 1"
+                                      decoration-bf="rank == 1"
+                                      decoration-info="rank in (2, 3)">
+                                    <field name="division_id"/>
+                                    <field name="rank" string="Pos"/>
+                                    <field name="participant_id"/>
+                                    <field name="player_grade" widget="badge"
+                                           decoration-danger="player_grade == 'a_plus'"
+                                           decoration-warning="player_grade == 'a'"
+                                           decoration-info="player_grade == 'b'"
+                                           decoration-success="player_grade == 'c'"/>
+                                    <field name="matches_played" string="Main"/>
+                                    <field name="wins" string="M"/>
+                                    <field name="draws" string="S" optional="hide"/>
+                                    <field name="losses" string="K"/>
+                                    <field name="walkover_losses" string="WO"/>
+                                    <field name="sets_won" string="Set (+)"/>
+                                    <field name="sets_lost" string="Set (-)"/>
+                                    <field name="set_diff" string="Sel. Set"/>
+                                    <field name="points_scored" string="Poin (+)"/>
+                                    <field name="points_conceded" string="Poin (-)"/>
+                                    <field name="point_diff" string="Sel. Poin"/>
+                                    <field name="standing_points" string="Poin Klasemen" decoration-bf="1"/>
+                                </tree>
+                            </field>
+                        </page>
+
+                        <page string="Peserta" name="participants">
+                            <div class="alert alert-info py-2 mb-2" role="alert">
+                                Pilih <strong>Grade Asal</strong> (A+, A, B, atau C) agar sistem otomatis menempatkan
+                                peserta ke kelas yang sesuai (<strong>Grade A+ &amp; A</strong> digabung,
+                                <strong>Grade B</strong> dan <strong>Grade C</strong> terpisah).
+                            </div>
+                            <field name="participant_ids"
+                                   context="{'default_tournament_id': active_id}"
+                                   attrs="{'readonly': [('state', 'in', ('done', 'cancelled'))]}">
+                                <tree editable="bottom">
+                                    <field name="sport_id" invisible="1"/>
+                                    <field name="name"/>
+                                    <field name="player_grade"/>
+                                    <field name="division_id"
+                                           domain="[('id', 'in', parent.division_ids)]"
+                                           options="{'no_create': True}"/>
+                                    <field name="department"/>
+                                    <field name="partner_id" optional="hide"/>
+                                    <field name="participant_type" optional="hide"/>
+                                </tree>
+                            </field>
+                        </page>
+
+                        <page string="Pertandingan" name="matches">
+                            <field name="match_ids" context="{'default_tournament_id': active_id}">
+                                <tree decoration-success="state == 'done'"
+                                      decoration-info="state == 'in_progress'"
+                                      decoration-muted="state == 'cancelled'">
+                                    <field name="reference"/>
+                                    <field name="division_id"/>
+                                    <field name="round_number"/>
+                                    <field name="participant_a_id"/>
+                                    <field name="score_display" decoration-bf="1"/>
+                                    <field name="participant_b_id"/>
+                                    <field name="set_score_summary"/>
+                                    <field name="has_deuce_set" string="Jus"/>
+                                    <field name="winner_id"/>
+                                    <field name="state" widget="badge"
+                                           decoration-muted="state == 'draft'"
+                                           decoration-info="state == 'in_progress'"
+                                           decoration-success="state == 'done'"
+                                           decoration-danger="state == 'cancelled'"/>
+                                </tree>
+                            </field>
+                        </page>
+
+                        <page string="Aturan Pertandingan &amp; Poin" name="rules">
+                            <group>
+                                <group string="Aturan Set &amp; Deuce"
+                                       attrs="{'invisible': [('scoring_type', '!=', 'set_based')]}">
+                                    <field name="sets_to_win" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                                    <field name="max_sets" readonly="1"/>
+                                    <field name="points_per_set" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                                    <field name="use_deuce" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                                    <field name="deuce_min_diff"
+                                           attrs="{'invisible': [('use_deuce', '=', False)], 'readonly': [('state', '!=', 'draft')]}"/>
+                                    <field name="max_point_cap"
+                                           attrs="{'invisible': [('use_deuce', '=', False)], 'readonly': [('state', '!=', 'draft')]}"/>
+                                </group>
+                                <group string="Sistem Poin Klasemen">
+                                    <field name="allow_draw" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                                    <field name="win_points"/>
+                                    <field name="draw_points" attrs="{'invisible': [('allow_draw', '=', False)]}"/>
+                                    <field name="loss_points"/>
+                                    <field name="forfeit_loss_points"/>
+                                    <field name="walkover_direct_score"
+                                           attrs="{'invisible': [('scoring_type', '!=', 'score_based')]}"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <page string="Catatan" name="notes">
+                            <field name="notes" placeholder="Catatan umum turnamen..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mini_cup_tournament_search" model="ir.ui.view">
+        <field name="name">mini_cup.tournament.search</field>
+        <field name="model">mini_cup.tournament</field>
+        <field name="arch" type="xml">
+            <search string="Cari Turnamen">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="sport_id"/>
+                <filter name="filter_ongoing" string="Sedang Berlangsung" domain="[('state', '=', 'ongoing')]"/>
+                <filter name="filter_done" string="Selesai" domain="[('state', '=', 'done')]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_by_sport" string="Cabang Olahraga" context="{'group_by': 'sport_id'}"/>
+                    <filter name="group_by_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mini_cup_tournament" model="ir.actions.act_window">
+        <field name="name">Turnamen Mini Cup</field>
+        <field name="res_model">mini_cup.tournament</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Buat Turnamen Mini Cup Baru
+            </p>
+            <p>
+                Pilih cabang olahraga (default: Tenis Meja - Best of 5, 11 poin, Deuce),
+                daftarkan peserta pada 3 kelas terpisah (Grade A+ &amp; A, Grade B, Grade C),
+                lalu generate jadwal Round Robin dan pantau klasemen secara otomatis!
+            </p>
+        </field>
+    </record>
+</odoo>

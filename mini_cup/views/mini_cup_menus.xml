@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Root App Menu: Mini Cup -->
+    <menuitem id="menu_mini_cup_root"
+              name="Mini Cup"
+              web_icon="mini_cup,static/description/icon.png"
+              sequence="45"
+              groups="group_mini_cup_user"/>
+
+    <!-- 1. Klasemen (with dedicated submenus for the 3 separate classes) -->
+    <menuitem id="menu_mini_cup_standings_root"
+              name="Klasemen"
+              parent="menu_mini_cup_root"
+              sequence="10"/>
+
+    <menuitem id="menu_mini_cup_standing_all"
+              name="Semua Kelas"
+              parent="menu_mini_cup_standings_root"
+              action="action_mini_cup_standing"
+              sequence="10"/>
+
+    <menuitem id="menu_mini_cup_standing_grade_a"
+              name="Grade A+ &amp; A"
+              parent="menu_mini_cup_standings_root"
+              action="action_mini_cup_standing_grade_a"
+              sequence="20"/>
+
+    <menuitem id="menu_mini_cup_standing_grade_b"
+              name="Grade B"
+              parent="menu_mini_cup_standings_root"
+              action="action_mini_cup_standing_grade_b"
+              sequence="30"/>
+
+    <menuitem id="menu_mini_cup_standing_grade_c"
+              name="Grade C"
+              parent="menu_mini_cup_standings_root"
+              action="action_mini_cup_standing_grade_c"
+              sequence="40"/>
+
+    <!-- 2. Pertandingan -->
+    <menuitem id="menu_mini_cup_match"
+              name="Pertandingan"
+              parent="menu_mini_cup_root"
+              action="action_mini_cup_match"
+              sequence="20"/>
+
+    <!-- 3. Turnamen -->
+    <menuitem id="menu_mini_cup_tournament"
+              name="Turnamen"
+              parent="menu_mini_cup_root"
+              action="action_mini_cup_tournament"
+              sequence="30"/>
+
+    <!-- 4. Peserta -->
+    <menuitem id="menu_mini_cup_participant"
+              name="Peserta"
+              parent="menu_mini_cup_root"
+              action="action_mini_cup_participant"
+              sequence="40"/>
+
+    <!-- 5. Konfigurasi (Manager Only - Extensible for other Sports & Classes) -->
+    <menuitem id="menu_mini_cup_config"
+              name="Konfigurasi"
+              parent="menu_mini_cup_root"
+              sequence="90"
+              groups="group_mini_cup_manager"/>
+
+    <menuitem id="menu_mini_cup_sport"
+              name="Cabang Olahraga (Cabor)"
+              parent="menu_mini_cup_config"
+              action="action_mini_cup_sport"
+              sequence="10"/>
+
+    <menuitem id="menu_mini_cup_division"
+              name="Kelas / Grade"
+              parent="menu_mini_cup_config"
+              action="action_mini_cup_division"
+              sequence="20"/>
+</odoo>

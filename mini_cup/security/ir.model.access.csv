@@ -1,0 +1,17 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_mini_cup_sport_user,mini_cup.sport user,model_mini_cup_sport,group_mini_cup_user,1,0,0,0
+access_mini_cup_sport_manager,mini_cup.sport manager,model_mini_cup_sport,group_mini_cup_manager,1,1,1,1
+access_mini_cup_division_user,mini_cup.division user,model_mini_cup_division,group_mini_cup_user,1,0,0,0
+access_mini_cup_division_manager,mini_cup.division manager,model_mini_cup_division,group_mini_cup_manager,1,1,1,1
+access_mini_cup_tournament_user,mini_cup.tournament user,model_mini_cup_tournament,group_mini_cup_user,1,1,1,0
+access_mini_cup_tournament_manager,mini_cup.tournament manager,model_mini_cup_tournament,group_mini_cup_manager,1,1,1,1
+access_mini_cup_participant_user,mini_cup.participant user,model_mini_cup_participant,group_mini_cup_user,1,1,1,0
+access_mini_cup_participant_manager,mini_cup.participant manager,model_mini_cup_participant,group_mini_cup_manager,1,1,1,1
+access_mini_cup_match_user,mini_cup.match user,model_mini_cup_match,group_mini_cup_user,1,1,1,0
+access_mini_cup_match_manager,mini_cup.match manager,model_mini_cup_match,group_mini_cup_manager,1,1,1,1
+access_mini_cup_match_set_user,mini_cup.match.set user,model_mini_cup_match_set,group_mini_cup_user,1,1,1,1
+access_mini_cup_match_set_manager,mini_cup.match.set manager,model_mini_cup_match_set,group_mini_cup_manager,1,1,1,1
+access_mini_cup_standing_user,mini_cup.standing user,model_mini_cup_standing,group_mini_cup_user,1,0,0,0
+access_mini_cup_standing_manager,mini_cup.standing manager,model_mini_cup_standing,group_mini_cup_manager,1,1,1,1
+access_mini_cup_generate_schedule_wizard_user,mini_cup.generate.schedule.wizard user,model_mini_cup_generate_schedule_wizard,group_mini_cup_user,1,1,1,1
+access_mini_cup_generate_schedule_wizard_manager,mini_cup.generate.schedule.wizard manager,model_mini_cup_generate_schedule_wizard,group_mini_cup_manager,1,1,1,1

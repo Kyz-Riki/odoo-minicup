@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mini_cup_participant_tree" model="ir.ui.view">
+        <field name="name">mini_cup.participant.tree</field>
+        <field name="model">mini_cup.participant</field>
+        <field name="arch" type="xml">
+            <tree string="Peserta Mini Cup">
+                <field name="tournament_id"/>
+                <field name="sport_id" optional="show"/>
+                <field name="division_id"/>
+                <field name="name"/>
+                <field name="player_grade" widget="badge"
+                       decoration-danger="player_grade == 'a_plus'"
+                       decoration-warning="player_grade == 'a'"
+                       decoration-info="player_grade == 'b'"
+                       decoration-success="player_grade == 'c'"/>
+                <field name="participant_type" optional="hide"/>
+                <field name="department" optional="show"/>
+                <field name="partner_id" optional="hide"/>
+                <field name="match_count" string="Match"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_mini_cup_participant_form" model="ir.ui.view">
+        <field name="name">mini_cup.participant.form</field>
+        <field name="model">mini_cup.participant</field>
+        <field name="arch" type="xml">
+            <form string="Peserta Mini Cup">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_matches" type="object" class="oe_stat_button" icon="fa-table">
+                            <field name="match_count" widget="statinfo" string="Pertandingan"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Diarsipkan" bg_color="bg-danger"
+                            attrs="{'invisible': [('active', '=', True)]}"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="name" placeholder="Nama Pemain / Tim..."/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Informasi Turnamen &amp; Kelas">
+                            <field name="tournament_id"/>
+                            <field name="sport_id" readonly="1"/>
+                            <field name="player_grade"/>
+                            <field name="division_id" options="{'no_create': True}"/>
+                        </group>
+                        <group string="Detail Peserta">
+                            <field name="participant_type"/>
+                            <field name="partner_id"/>
+                            <field name="department" placeholder="Divisi / Departemen / Klub"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                    <group string="Catatan">
+                        <field name="notes" nolabel="1" placeholder="Catatan tambahan..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mini_cup_participant_search" model="ir.ui.view">
+        <field name="name">mini_cup.participant.search</field>
+        <field name="model">mini_cup.participant</field>
+        <field name="arch" type="xml">
+            <search string="Cari Peserta">
+                <field name="name"/>
+                <field name="tournament_id"/>
+                <field name="division_id"/>
+                <field name="department"/>
+                <filter name="filter_grade_a_plus" string="Grade A+" domain="[('player_grade', '=', 'a_plus')]"/>
+                <filter name="filter_grade_a" string="Grade A" domain="[('player_grade', '=', 'a')]"/>
+                <filter name="filter_grade_b" string="Grade B" domain="[('player_grade', '=', 'b')]"/>
+                <filter name="filter_grade_c" string="Grade C" domain="[('player_grade', '=', 'c')]"/>
+                <separator/>
+                <filter name="filter_archived" string="Diarsipkan" domain="[('active', '=', False)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_by_division" string="Kelas / Grade" context="{'group_by': 'division_id'}"/>
+                    <filter name="group_by_tournament" string="Turnamen" context="{'group_by': 'tournament_id'}"/>
+                    <filter name="group_by_sport" string="Cabang Olahraga" context="{'group_by': 'sport_id'}"/>
+                    <filter name="group_by_player_grade" string="Grade Asal" context="{'group_by': 'player_grade'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mini_cup_participant" model="ir.actions.act_window">
+        <field name="name">Peserta / Tim</field>
+        <field name="res_model">mini_cup.participant</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'search_default_group_by_division': 1}</field>
+    </record>
+</odoo>

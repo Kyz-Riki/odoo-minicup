@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Master Cabang Olahraga: Tenis Meja (Default siap pakai) -->
+        <record id="sport_table_tennis" model="mini_cup.sport">
+            <field name="name">Tenis Meja</field>
+            <field name="code">table_tennis</field>
+            <field name="sequence">10</field>
+            <field name="scoring_type">set_based</field>
+            <field name="sets_to_win">3</field>
+            <field name="points_per_set">11</field>
+            <field name="use_deuce" eval="True"/>
+            <field name="deuce_min_diff">2</field>
+            <field name="max_point_cap">0</field>
+            <field name="allow_draw" eval="False"/>
+            <field name="win_points">2</field>
+            <field name="draw_points">0</field>
+            <field name="loss_points">1</field>
+            <field name="forfeit_loss_points">0</field>
+            <field name="description">Cabang olahraga Tenis Meja Mini Cup. Skema 3 set kemenangan (Best of 5), 11 poin per set, berlaku sistem deuce (jus) selisih 2 poin saat skor 10-10 tanpa batas atas. Terdapat 3 kelas terpisah: Grade A+ &amp; A (digabung), Grade B, dan Grade C.</field>
+        </record>
+
+        <!-- 3 Kelas / Grade Terpisah untuk Tenis Meja -->
+        <record id="division_tt_a_plus_a" model="mini_cup.division">
+            <field name="name">Grade A+ &amp; A</field>
+            <field name="code">A_PLUS_A</field>
+            <field name="sport_id" ref="sport_table_tennis"/>
+            <field name="sequence">10</field>
+            <field name="color">1</field>
+            <field name="allowed_grades">a_plus,a</field>
+            <field name="description">Kelas gabungan untuk peserta Grade A+ dan Grade A (klasemen &amp; pertandingan terpisah dari Grade B dan C).</field>
+        </record>
+
+        <record id="division_tt_b" model="mini_cup.division">
+            <field name="name">Grade B</field>
+            <field name="code">B</field>
+            <field name="sport_id" ref="sport_table_tennis"/>
+            <field name="sequence">20</field>
+            <field name="color">4</field>
+            <field name="allowed_grades">b</field>
+            <field name="description">Kelas khusus peserta Grade B (terpisah dari Grade A+ &amp; A dan Grade C).</field>
+        </record>
+
+        <record id="division_tt_c" model="mini_cup.division">
+            <field name="name">Grade C</field>
+            <field name="code">C</field>
+            <field name="sport_id" ref="sport_table_tennis"/>
+            <field name="sequence">30</field>
+            <field name="color">10</field>
+            <field name="allowed_grades">c</field>
+            <field name="description">Kelas khusus peserta Grade C (terpisah dari Grade A+ &amp; A dan Grade B).</field>
+        </record>
+    </data>
+</odoo>

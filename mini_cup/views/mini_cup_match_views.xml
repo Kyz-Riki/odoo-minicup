@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mini_cup_match_tree" model="ir.ui.view">
+        <field name="name">mini_cup.match.tree</field>
+        <field name="model">mini_cup.match</field>
+        <field name="arch" type="xml">
+            <tree string="Pertandingan Mini Cup"
+                  decoration-success="state == 'done'"
+                  decoration-info="state == 'in_progress'"
+                  decoration-muted="state == 'cancelled'">
+                <field name="reference"/>
+                <field name="tournament_id" optional="show"/>
+                <field name="sport_id" optional="hide"/>
+                <field name="division_id"/>
+                <field name="round_number" string="Ronde"/>
+                <field name="participant_a_id"/>
+                <field name="score_display" string="Skor" decoration-bf="1"/>
+                <field name="participant_b_id"/>
+                <field name="set_score_summary" string="Rincian Set" optional="show"/>
+                <field name="has_deuce_set" string="Jus" optional="show"/>
+                <field name="is_walkover" string="WO" optional="hide"/>
+                <field name="winner_id"/>
+                <field name="match_date" optional="show"/>
+                <field name="table_number" optional="hide"/>
+                <field name="state" widget="badge"
+                       decoration-muted="state == 'draft'"
+                       decoration-info="state == 'in_progress'"
+                       decoration-success="state == 'done'"
+                       decoration-danger="state == 'cancelled'"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_mini_cup_match_form" model="ir.ui.view">
+        <field name="name">mini_cup.match.form</field>
+        <field name="model">mini_cup.match</field>
+        <field name="arch" type="xml">
+            <form string="Pertandingan Mini Cup">
+                <header>
+                    <button name="action_start" type="object" string="Mulai Pertandingan"
+                            class="btn-primary" states="draft"/>
+                    <button name="action_prepare_sets" type="object" string="Tambah Set"
+                            class="btn-secondary"
+                            attrs="{'invisible': ['|', '|', ('state', 'in', ('done', 'cancelled')), ('scoring_type', '!=', 'set_based'), ('is_walkover', '=', True)]}"/>
+                    <button name="action_done" type="object" string="Selesai &amp; Update Klasemen"
+                            class="btn-success" states="draft,in_progress"/>
+                    <button name="action_reset_draft" type="object" string="Kembalikan ke Draft"
+                            class="btn-secondary" states="in_progress,done,cancelled"/>
+                    <button name="action_cancel" type="object" string="Batalkan"
+                            states="draft,in_progress"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <span class="o_form_label"><field name="reference" readonly="1"/></span>
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+
+                    <div class="alert alert-success text-center" role="alert"
+                         attrs="{'invisible': [('state', '!=', 'done')]}">
+                        <h3 class="mb-1">
+                            Skor Akhir: <strong><field name="score_display" readonly="1" class="oe_inline"/></strong>
+                        </h3>
+                        <span attrs="{'invisible': [('winner_id', '=', False)]}">
+                            Pemenang: <strong><field name="winner_id" readonly="1" class="oe_inline"/></strong>
+                        </span>
+                        <span attrs="{'invisible': [('is_draw', '=', False)]}">
+                            <strong>Hasil Seri</strong>
+                        </span>
+                    </div>
+
+                    <group>
+                        <group string="Info Pertandingan">
+                            <field name="tournament_id"
+                                   attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="sport_id" readonly="1"/>
+                            <field name="scoring_type" invisible="1"/>
+                            <field name="division_id" options="{'no_create': True}"
+                                   attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="round_number"
+                                   attrs="{'readonly': [('state', 'in', ('done', 'cancelled'))]}"/>
+                            <field name="match_date"
+                                   attrs="{'readonly': [('state', 'in', ('done', 'cancelled'))]}"/>
+                            <field name="table_number" placeholder="Contoh: Meja 1"
+                                   attrs="{'readonly': [('state', 'in', ('done', 'cancelled'))]}"/>
+                        </group>
+                        <group string="Peserta &amp; Hasil">
+                            <field name="participant_a_id" options="{'no_create': True}"
+                                   domain="[('tournament_id', '=', tournament_id), ('division_id', '=', division_id), ('id', '!=', participant_b_id)]"
+                                   attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="grade_a" readonly="1"
+                                   attrs="{'invisible': [('grade_a', '=', False)]}"/>
+                            <field name="participant_b_id" options="{'no_create': True}"
+                                   domain="[('tournament_id', '=', tournament_id), ('division_id', '=', division_id), ('id', '!=', participant_a_id)]"
+                                   attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="grade_b" readonly="1"
+                                   attrs="{'invisible': [('grade_b', '=', False)]}"/>
+                            <field name="is_walkover"
+                                   attrs="{'readonly': [('state', 'in', ('done', 'cancelled'))]}"/>
+                            <field name="walkover_winner"
+                                   attrs="{'invisible': [('is_walkover', '=', False)], 'required': [('is_walkover', '=', True)], 'readonly': [('state', 'in', ('done', 'cancelled'))]}"/>
+                            <field name="score_display" readonly="1"/>
+                            <field name="winner_id" readonly="1"/>
+                            <field name="is_draw" invisible="1"/>
+                            <field name="has_deuce_set" readonly="1"
+                                   attrs="{'invisible': [('scoring_type', '!=', 'set_based')]}"/>
+                        </group>
+                    </group>
+
+                    <!-- Direct Score Section for score_based sports (e.g., Futsal, Basket) -->
+                    <group string="Input Skor Pertandingan"
+                           attrs="{'invisible': ['|', ('scoring_type', '!=', 'score_based'), ('is_walkover', '=', True)]}">
+                        <group>
+                            <field name="direct_score_a"
+                                   attrs="{'readonly': [('state', 'in', ('done', 'cancelled'))]}"/>
+                        </group>
+                        <group>
+                            <field name="direct_score_b"
+                                   attrs="{'readonly': [('state', 'in', ('done', 'cancelled'))]}"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Skor Per Set (Best of 5 / Deuce)" name="sets"
+                              attrs="{'invisible': ['|', ('scoring_type', '!=', 'set_based'), ('is_walkover', '=', True)]}">
+                            <div class="alert alert-info py-2 mb-2" role="alert">
+                                Aturan Turnamen:
+                                <strong><field name="sets_to_win" readonly="1" class="oe_inline"/> Set Kemenangan</strong>
+                                (Maks. <strong><field name="max_sets" readonly="1" class="oe_inline"/> Set</strong>),
+                                <strong><field name="points_per_set" readonly="1" class="oe_inline"/> Poin/Set</strong>,
+                                sistem <strong>Deuce (Jus)</strong> berlaku (contoh skor deuce valid: 12-10, 13-11, 15-13).
+                            </div>
+                            <field name="set_ids"
+                                   attrs="{'readonly': [('state', 'in', ('done', 'cancelled'))]}">
+                                <tree editable="bottom"
+                                      decoration-success="is_valid == True and is_deuce == False"
+                                      decoration-info="is_valid == True and is_deuce == True"
+                                      decoration-danger="is_valid == False">
+                                    <field name="set_number"/>
+                                    <field name="score_a"/>
+                                    <field name="score_b"/>
+                                    <field name="winner_id" readonly="1"/>
+                                    <field name="is_deuce" readonly="1"/>
+                                    <field name="is_valid" readonly="1"/>
+                                    <field name="validation_note" readonly="1"/>
+                                </tree>
+                            </field>
+                            <group class="mt-2">
+                                <group string="Ringkasan Set">
+                                    <field name="sets_won_a" readonly="1"/>
+                                    <field name="sets_won_b" readonly="1"/>
+                                    <field name="set_score_summary" readonly="1"/>
+                                </group>
+                                <group string="Total Poin / Bola">
+                                    <field name="total_points_a" readonly="1"/>
+                                    <field name="total_points_b" readonly="1"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Catatan" name="notes">
+                            <field name="notes" placeholder="Catatan wasit / pertandingan..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mini_cup_match_kanban" model="ir.ui.view">
+        <field name="name">mini_cup.match.kanban</field>
+        <field name="model">mini_cup.match</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="division_id" class="o_kanban_small_column">
+                <field name="reference"/>
+                <field name="division_id"/>
+                <field name="round_number"/>
+                <field name="participant_a_id"/>
+                <field name="participant_b_id"/>
+                <field name="score_display"/>
+                <field name="set_score_summary"/>
+                <field name="winner_id"/>
+                <field name="state"/>
+                <field name="has_deuce_set"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="badge bg-secondary">Ronde <t t-esc="record.round_number.value"/></span>
+                                <span t-if="record.state.raw_value == 'done'" class="badge bg-success">Selesai</span>
+                                <span t-if="record.state.raw_value == 'in_progress'" class="badge bg-info">Berlangsung</span>
+                                <span t-if="record.state.raw_value == 'draft'" class="badge bg-light text-dark">Terjadwal</span>
+                                <span t-if="record.state.raw_value == 'cancelled'" class="badge bg-danger">Batal</span>
+                            </div>
+                            <div class="fw-bold">
+                                <t t-esc="record.participant_a_id.value"/> vs <t t-esc="record.participant_b_id.value"/>
+                            </div>
+                            <div class="mt-1">
+                                <span class="fs-5 fw-bold text-primary"><t t-esc="record.score_display.value"/></span>
+                                <span t-if="record.has_deuce_set.raw_value" class="badge bg-warning text-dark ms-1">Deuce/Jus</span>
+                            </div>
+                            <div t-if="record.set_score_summary.value" class="small text-muted">
+                                Set: <t t-esc="record.set_score_summary.value"/>
+                            </div>
+                            <div t-if="record.winner_id.value" class="small text-success mt-1">
+                                Pemenang: <strong><t t-esc="record.winner_id.value"/></strong>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_mini_cup_match_calendar" model="ir.ui.view">
+        <field name="name">mini_cup.match.calendar</field>
+        <field name="model">mini_cup.match</field>
+        <field name="arch" type="xml">
+            <calendar string="Jadwal Pertandingan" date_start="match_date" color="division_id" mode="week">
+                <field name="name"/>
+                <field name="division_id"/>
+                <field name="score_display"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_mini_cup_match_search" model="ir.ui.view">
+        <field name="name">mini_cup.match.search</field>
+        <field name="model">mini_cup.match</field>
+        <field name="arch" type="xml">
+            <search string="Cari Pertandingan">
+                <field name="name"/>
+                <field name="reference"/>
+                <field name="tournament_id"/>
+                <field name="division_id"/>
+                <field name="participant_a_id"/>
+                <field name="participant_b_id"/>
+                <filter name="filter_draft" string="Terjadwal" domain="[('state', '=', 'draft')]"/>
+                <filter name="filter_in_progress" string="Berlangsung" domain="[('state', '=', 'in_progress')]"/>
+                <filter name="filter_done" string="Selesai" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter name="filter_deuce" string="Ada Deuce (Jus)" domain="[('has_deuce_set', '=', True)]"/>
+                <filter name="filter_wo" string="Walkover (WO)" domain="[('is_walkover', '=', True)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_by_division" string="Kelas / Grade" context="{'group_by': 'division_id'}"/>
+                    <filter name="group_by_tournament" string="Turnamen" context="{'group_by': 'tournament_id'}"/>
+                    <filter name="group_by_round" string="Ronde" context="{'group_by': 'round_number'}"/>
+                    <filter name="group_by_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mini_cup_match" model="ir.actions.act_window">
+        <field name="name">Pertandingan</field>
+        <field name="res_model">mini_cup.match</field>
+        <field name="view_mode">tree,kanban,form,calendar</field>
+        <field name="context">{'search_default_group_by_division': 1}</field>
+    </record>
+</odoo>

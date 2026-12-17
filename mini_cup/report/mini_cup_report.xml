@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_mini_cup_standing" model="ir.actions.report">
+        <field name="name">Laporan Klasemen Mini Cup</field>
+        <field name="model">mini_cup.tournament</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">mini_cup.report_tournament_standing</field>
+        <field name="report_file">mini_cup.report_tournament_standing</field>
+        <field name="print_report_name">'Klasemen - %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_mini_cup_tournament"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

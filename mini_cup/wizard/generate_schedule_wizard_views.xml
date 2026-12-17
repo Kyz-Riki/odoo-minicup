@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mini_cup_generate_schedule_wizard_form" model="ir.ui.view">
+        <field name="name">mini_cup.generate.schedule.wizard.form</field>
+        <field name="model">mini_cup.generate.schedule.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Generate Jadwal Pertandingan (Round Robin)">
+                <sheet>
+                    <div class="alert alert-info" role="alert">
+                        Jadwal pertandingan akan dibuat secara <strong>terpisah untuk setiap Kelas / Grade</strong>
+                        (Grade A+ &amp; A, Grade B, dan Grade C tidak akan pernah tercampur).
+                    </div>
+                    <group>
+                        <group>
+                            <field name="tournament_id" readonly="1"/>
+                            <field name="sport_id" invisible="1"/>
+                            <field name="division_ids" widget="many2many_tags"
+                                   options="{'no_create': True}"
+                                   placeholder="Semua kelas aktif..."/>
+                            <field name="schedule_type" widget="radio"/>
+                        </group>
+                        <group>
+                            <field name="skip_existing"/>
+                            <field name="start_datetime"/>
+                            <field name="match_interval_minutes"
+                                   attrs="{'invisible': [('start_datetime', '=', False)]}"/>
+                        </group>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_generate_schedule"
+                            type="object"
+                            string="Generate Jadwal"
+                            class="btn-primary"/>
+                    <button string="Batal" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mini_cup_generate_schedule_wizard" model="ir.actions.act_window">
+        <field name="name">Generate Jadwal Round Robin</field>
+        <field name="res_model">mini_cup.generate.schedule.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

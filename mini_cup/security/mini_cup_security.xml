@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_mini_cup" model="ir.module.category">
+        <field name="name">Mini Cup</field>
+        <field name="description">Hak akses untuk manajemen turnamen dan klasemen Mini Cup.</field>
+        <field name="sequence">50</field>
+    </record>
+
+    <record id="group_mini_cup_user" model="res.groups">
+        <field name="name">User / Panitia</field>
+        <field name="category_id" ref="module_category_mini_cup"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Dapat melihat turnamen &amp; klasemen, mendaftarkan peserta, serta menginput hasil pertandingan.</field>
+    </record>
+
+    <record id="group_mini_cup_manager" model="res.groups">
+        <field name="name">Manager</field>
+        <field name="category_id" ref="module_category_mini_cup"/>
+        <field name="implied_ids" eval="[(4, ref('group_mini_cup_user'))]"/>
+        <field name="users" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+        <field name="comment">Akses penuh termasuk konfigurasi cabang olahraga, kelas/grade, penghapusan data, dan manajemen turnamen.</field>
+    </record>
+</odoo>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="seq_mini_cup_tournament" model="ir.sequence">
+            <field name="name">Mini Cup Tournament Sequence</field>
+            <field name="code">mini_cup.tournament</field>
+            <field name="prefix">MC/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_mini_cup_match" model="ir.sequence">
+            <field name="name">Mini Cup Match Sequence</field>
+            <field name="code">mini_cup.match</field>
+            <field name="prefix">MCH/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+</odoo>

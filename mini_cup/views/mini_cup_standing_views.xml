@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mini_cup_standing_tree" model="ir.ui.view">
+        <field name="name">mini_cup.standing.tree</field>
+        <field name="model">mini_cup.standing</field>
+        <field name="arch" type="xml">
+            <tree string="Klasemen Mini Cup" create="false" edit="false" delete="false"
+                  decoration-success="rank == 1"
+                  decoration-bf="rank == 1"
+                  decoration-info="rank in (2, 3)">
+                <field name="rank" string="Pos"/>
+                <field name="tournament_id" optional="show"/>
+                <field name="sport_id" optional="hide"/>
+                <field name="division_id"/>
+                <field name="participant_id"/>
+                <field name="player_grade" widget="badge"
+                       decoration-danger="player_grade == 'a_plus'"
+                       decoration-warning="player_grade == 'a'"
+                       decoration-info="player_grade == 'b'"
+                       decoration-success="player_grade == 'c'"/>
+                <field name="department" optional="hide"/>
+                <field name="matches_played" string="Main"/>
+                <field name="wins" string="M"/>
+                <field name="draws" string="S" optional="hide"/>
+                <field name="losses" string="K"/>
+                <field name="walkover_losses" string="WO" optional="show"/>
+                <field name="sets_won" string="Set (+)" optional="show"/>
+                <field name="sets_lost" string="Set (-)" optional="show"/>
+                <field name="set_diff" string="Sel. Set" optional="show"/>
+                <field name="set_ratio" string="Rasio Set" optional="hide"/>
+                <field name="points_scored" string="Poin (+)" optional="show"/>
+                <field name="points_conceded" string="Poin (-)" optional="show"/>
+                <field name="point_diff" string="Sel. Poin" optional="show"/>
+                <field name="point_ratio" string="Rasio Poin" optional="hide"/>
+                <field name="standing_points" string="Poin Klasemen" decoration-bf="1"/>
+                <field name="last_updated" optional="hide"/>
+                <button name="action_view_participant_matches" type="object"
+                        string="Riwayat Match" icon="fa-list" class="btn-link"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_mini_cup_standing_graph" model="ir.ui.view">
+        <field name="name">mini_cup.standing.graph</field>
+        <field name="model">mini_cup.standing</field>
+        <field name="arch" type="xml">
+            <graph string="Grafik Klasemen Mini Cup" type="bar">
+                <field name="participant_id"/>
+                <field name="standing_points" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_mini_cup_standing_pivot" model="ir.ui.view">
+        <field name="name">mini_cup.standing.pivot</field>
+        <field name="model">mini_cup.standing</field>
+        <field name="arch" type="xml">
+            <pivot string="Analisis Klasemen Mini Cup">
+                <field name="division_id" type="row"/>
+                <field name="participant_id" type="row"/>
+                <field name="matches_played" type="measure"/>
+                <field name="wins" type="measure"/>
+                <field name="losses" type="measure"/>
+                <field name="set_diff" type="measure"/>
+                <field name="point_diff" type="measure"/>
+                <field name="standing_points" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_mini_cup_standing_search" model="ir.ui.view">
+        <field name="name">mini_cup.standing.search</field>
+        <field name="model">mini_cup.standing</field>
+        <field name="arch" type="xml">
+            <search string="Cari Klasemen">
+                <field name="participant_id"/>
+                <field name="tournament_id"/>
+                <field name="division_id"/>
+                <field name="sport_id"/>
+                <filter name="filter_grade_a_plus_a" string="Kelas Grade A+ &amp; A"
+                        domain="[('division_code', '=', 'A_PLUS_A')]"/>
+                <filter name="filter_grade_b" string="Kelas Grade B"
+                        domain="[('division_code', '=', 'B')]"/>
+                <filter name="filter_grade_c" string="Kelas Grade C"
+                        domain="[('division_code', '=', 'C')]"/>
+                <separator/>
+                <filter name="filter_top3" string="Top 3 Tiap Kelas"
+                        domain="[('rank', '&lt;=', 3), ('rank', '&gt;', 0)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_by_division" string="Kelas / Grade" context="{'group_by': 'division_id'}"/>
+                    <filter name="group_by_tournament" string="Turnamen" context="{'group_by': 'tournament_id'}"/>
+                    <filter name="group_by_sport" string="Cabang Olahraga" context="{'group_by': 'sport_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mini_cup_standing" model="ir.actions.act_window">
+        <field name="name">Klasemen (Semua Kelas)</field>
+        <field name="res_model">mini_cup.standing</field>
+        <field name="view_mode">tree,graph,pivot</field>
+        <field name="context">{'search_default_group_by_division': 1}</field>
+    </record>
+
+    <record id="action_mini_cup_standing_grade_a" model="ir.actions.act_window">
+        <field name="name">Klasemen - Grade A+ &amp; A</field>
+        <field name="res_model">mini_cup.standing</field>
+        <field name="view_mode">tree,graph,pivot</field>
+        <field name="domain">[('division_code', '=', 'A_PLUS_A')]</field>
+        <field name="context">{'search_default_group_by_tournament': 1}</field>
+    </record>
+
+    <record id="action_mini_cup_standing_grade_b" model="ir.actions.act_window">
+        <field name="name">Klasemen - Grade B</field>
+        <field name="res_model">mini_cup.standing</field>
+        <field name="view_mode">tree,graph,pivot</field>
+        <field name="domain">[('division_code', '=', 'B')]</field>
+        <field name="context">{'search_default_group_by_tournament': 1}</field>
+    </record>
+
+    <record id="action_mini_cup_standing_grade_c" model="ir.actions.act_window">
+        <field name="name">Klasemen - Grade C</field>
+        <field name="res_model">mini_cup.standing</field>
+        <field name="view_mode">tree,graph,pivot</field>
+        <field name="domain">[('division_code', '=', 'C')]</field>
+        <field name="context">{'search_default_group_by_tournament': 1}</field>
+    </record>
+</odoo>

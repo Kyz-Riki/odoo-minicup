@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_tournament_standing">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <div class="text-center mb-4">
+                            <h2 style="margin-bottom: 4px;">
+                                KLASEMEN <t t-esc="o.name"/>
+                            </h2>
+                            <p class="text-muted mb-1">
+                                <strong>Cabang Olahraga:</strong> <t t-esc="o.sport_id.name"/>
+                                <t t-if="o.best_of_label">
+                                    &#160;|&#160; <strong>Format:</strong> <t t-esc="o.best_of_label"/>
+                                </t>
+                            </p>
+                            <p class="text-muted small mb-0">
+                                <t t-if="o.date_start">
+                                    Tanggal: <span t-field="o.date_start"/>
+                                    <t t-if="o.date_end"> s/d <span t-field="o.date_end"/></t>
+                                </t>
+                                <t t-if="o.location">
+                                    &#160;|&#160; Lokasi: <t t-esc="o.location"/>
+                                </t>
+                                &#160;|&#160; Sistem Poin: Menang = <t t-esc="o.win_points"/>,
+                                <t t-if="o.allow_draw">Seri = <t t-esc="o.draw_points"/>, </t>
+                                Kalah = <t t-esc="o.loss_points"/>,
+                                WO = <t t-esc="o.forfeit_loss_points"/>
+                            </p>
+                        </div>
+
+                        <t t-set="division_blocks" t-value="o.get_standings_by_division()"/>
+
+                        <t t-if="not division_blocks">
+                            <div class="alert alert-warning">
+                                Belum ada kelas atau peserta terdaftar pada turnamen ini.
+                            </div>
+                        </t>
+
+                        <t t-foreach="division_blocks" t-as="block">
+                            <div class="mb-4" style="page-break-inside: avoid;">
+                                <div class="d-flex justify-content-between align-items-center mb-2"
+                                     style="border-bottom: 2px solid #2c3e50; padding-bottom: 4px;">
+                                    <h4 style="margin: 0; color: #2c3e50;">
+                                        Kelas: <t t-esc="block['division'].name"/>
+                                    </h4>
+                                    <span class="small text-muted">
+                                        Pertandingan Selesai:
+                                        <strong><t t-esc="block['match_done']"/> / <t t-esc="block['match_total']"/></strong>
+                                    </span>
+                                </div>
+
+                                <t t-if="not block['standings']">
+                                    <p class="text-muted fst-italic">Belum ada peserta di kelas ini.</p>
+                                </t>
+
+                                <t t-if="block['standings']">
+                                    <table class="table table-sm table-bordered" style="font-size: 12px;">
+                                        <thead style="background-color: #f0f3f7;">
+                                            <tr>
+                                                <th class="text-center" style="width: 40px;">Pos</th>
+                                                <th>Peserta / Tim</th>
+                                                <th class="text-center">Grade</th>
+                                                <th class="text-center">Main</th>
+                                                <th class="text-center">M</th>
+                                                <t t-if="o.allow_draw">
+                                                    <th class="text-center">S</th>
+                                                </t>
+                                                <th class="text-center">K</th>
+                                                <th class="text-center">WO</th>
+                                                <t t-if="o.scoring_type == 'set_based'">
+                                                    <th class="text-center">Set (+)</th>
+                                                    <th class="text-center">Set (-)</th>
+                                                    <th class="text-center">Sel. Set</th>
+                                                </t>
+                                                <th class="text-center">Poin (+)</th>
+                                                <th class="text-center">Poin (-)</th>
+                                                <th class="text-center">Sel. Poin</th>
+                                                <th class="text-center" style="width: 70px;">Poin</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-foreach="block['standings']" t-as="line">
+                                                <tr t-att-style="'background-color: #fff8dc; font-weight: bold;' if line.rank == 1 else ''">
+                                                    <td class="text-center"><t t-esc="line.rank"/></td>
+                                                    <td>
+                                                        <t t-esc="line.participant_id.name"/>
+                                                        <t t-if="line.department">
+                                                            <span class="text-muted small"> (<t t-esc="line.department"/>)</span>
+                                                        </t>
+                                                    </td>
+                                                    <td class="text-center">
+                                                        <span t-field="line.player_grade"/>
+                                                    </td>
+                                                    <td class="text-center"><t t-esc="line.matches_played"/></td>
+                                                    <td class="text-center"><t t-esc="line.wins"/></td>
+                                                    <t t-if="o.allow_draw">
+                                                        <td class="text-center"><t t-esc="line.draws"/></td>
+                                                    </t>
+                                                    <td class="text-center"><t t-esc="line.losses"/></td>
+                                                    <td class="text-center"><t t-esc="line.walkover_losses"/></td>
+                                                    <t t-if="o.scoring_type == 'set_based'">
+                                                        <td class="text-center"><t t-esc="line.sets_won"/></td>
+                                                        <td class="text-center"><t t-esc="line.sets_lost"/></td>
+                                                        <td class="text-center">
+                                                            <t t-if="line.set_diff &gt; 0">+<t t-esc="line.set_diff"/></t>
+                                                            <t t-else=""><t t-esc="line.set_diff"/></t>
+                                                        </td>
+                                                    </t>
+                                                    <td class="text-center"><t t-esc="line.points_scored"/></td>
+                                                    <td class="text-center"><t t-esc="line.points_conceded"/></td>
+                                                    <td class="text-center">
+                                                        <t t-if="line.point_diff &gt; 0">+<t t-esc="line.point_diff"/></t>
+                                                        <t t-else=""><t t-esc="line.point_diff"/></t>
+                                                    </td>
+                                                    <td class="text-center"><strong><t t-esc="line.standing_points"/></strong></td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </t>
+                            </div>
+                        </t>
+
+                        <div class="small text-muted mt-3">
+                            <strong>Keterangan Tiebreaker:</strong>
+                            Poin Klasemen &#8594; Head-to-Head (antar peserta dengan poin sama) &#8594;
+                            Jumlah Menang &#8594; Selisih &amp; Rasio Set &#8594; Selisih &amp; Rasio Poin.
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
