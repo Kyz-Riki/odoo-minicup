@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env.local
+*.log
+.env
+mini_cup_website
+mini_cup_fe
+tournament_registration
+web_mini_cup_odoo

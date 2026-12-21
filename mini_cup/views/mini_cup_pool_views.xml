@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mini_cup_pool_tree" model="ir.ui.view">
+        <field name="name">mini_cup.pool.tree</field>
+        <field name="model">mini_cup.pool</field>
+        <field name="arch" type="xml">
+            <tree string="Pool Penyisihan"
+                  decoration-success="is_completed == True">
+                <field name="sequence" widget="handle"/>
+                <field name="tournament_id"/>
+                <field name="sport_id" invisible="1"/>
+                <field name="division_id"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="bracket_side" widget="badge"
+                       decoration-info="bracket_side == 'left'"
+                       decoration-warning="bracket_side == 'right'"/>
+                <field name="table_number"/>
+                <field name="schedule_datetime"/>
+                <field name="participant_count" string="Peserta"/>
+                <field name="match_done_count" string="Selesai"/>
+                <field name="match_count" string="Total Match"/>
+                <field name="qualifiers_count" string="Lolos"/>
+                <field name="is_completed" string="Selesai?"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_mini_cup_pool_form" model="ir.ui.view">
+        <field name="name">mini_cup.pool.form</field>
+        <field name="model">mini_cup.pool</field>
+        <field name="arch" type="xml">
+            <form string="Pool Penyisihan">
+                <header>
+                    <button name="action_generate_pool_matches" type="object"
+                            string="Generate Jadwal Pool" class="btn-primary"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_matches" type="object"
+                                class="oe_stat_button" icon="fa-table">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value">
+                                    <field name="match_done_count"/> / <field name="match_count"/>
+                                </span>
+                                <span class="o_stat_text">Pertandingan</span>
+                            </div>
+                        </button>
+                        <button name="action_view_standings" type="object"
+                                class="oe_stat_button" icon="fa-trophy">
+                            <field name="participant_count" widget="statinfo" string="Peserta"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="name" placeholder="Contoh: Pool 1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="tournament_id"/>
+                            <field name="sport_id" readonly="1"/>
+                            <field name="division_id" options="{'no_create': True}"/>
+                            <field name="code"/>
+                            <field name="sequence"/>
+                        </group>
+                        <group>
+                            <field name="bracket_side"/>
+                            <field name="qualifiers_count"/>
+                            <field name="table_number" placeholder="Contoh: Meja 1"/>
+                            <field name="schedule_datetime"/>
+                            <field name="is_completed" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Klasemen Pool" name="standings">
+                            <field name="standing_ids" readonly="1">
+                                <tree decoration-success="is_qualified == True"
+                                      decoration-bf="is_qualified == True">
+                                    <field name="rank" string="Pos"/>
+                                    <field name="participant_id"/>
+                                    <field name="player_grade" widget="badge"/>
+                                    <field name="matches_played" string="Main"/>
+                                    <field name="wins" string="M"/>
+                                    <field name="losses" string="K"/>
+                                    <field name="sets_won" string="Set (+)"/>
+                                    <field name="sets_lost" string="Set (-)"/>
+                                    <field name="set_diff" string="Sel. Set"/>
+                                    <field name="point_diff" string="Sel. Poin"/>
+                                    <field name="standing_points" string="Poin" decoration-bf="1"/>
+                                    <field name="is_qualified" string="Lolos"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Peserta Pool" name="participants">
+                            <field name="participant_ids"
+                                   context="{'default_tournament_id': tournament_id, 'default_division_id': division_id, 'default_pool_id': active_id}">
+                                <tree>
+                                    <field name="name"/>
+                                    <field name="employee_id"/>
+                                    <field name="player_grade" widget="badge"/>
+                                    <field name="department"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Pertandingan Pool" name="matches">
+                            <field name="match_ids">
+                                <tree decoration-success="state == 'done'"
+                                      decoration-info="state == 'in_progress'">
+                                    <field name="tournament_id" invisible="1"/>
+                                    <field name="sport_id" invisible="1"/>
+                                    <field name="division_id" invisible="1"/>
+                                    <field name="reference"/>
+                                    <field name="round_number"/>
+                                    <field name="participant_a_id"/>
+                                    <field name="score_display" decoration-bf="1"/>
+                                    <field name="participant_b_id"/>
+                                    <field name="set_score_summary"/>
+                                    <field name="winner_id"/>
+                                    <field name="state" widget="badge"/>
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mini_cup_pool_search" model="ir.ui.view">
+        <field name="name">mini_cup.pool.search</field>
+        <field name="model">mini_cup.pool</field>
+        <field name="arch" type="xml">
+            <search string="Cari Pool">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="tournament_id"/>
+                <field name="division_id"/>
+                <field name="table_number"/>
+                <filter name="filter_left" string="Sisi Kiri Bagan" domain="[('bracket_side', '=', 'left')]"/>
+                <filter name="filter_right" string="Sisi Kanan Bagan" domain="[('bracket_side', '=', 'right')]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_by_division" string="Kelas / Grade" context="{'group_by': 'division_id'}"/>
+                    <filter name="group_by_tournament" string="Turnamen" context="{'group_by': 'tournament_id'}"/>
+                    <filter name="group_by_side" string="Sisi Bagan" context="{'group_by': 'bracket_side'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mini_cup_pool" model="ir.actions.act_window">
+        <field name="name">Pool Penyisihan</field>
+        <field name="res_model">mini_cup.pool</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'search_default_group_by_division': 1}</field>
+    </record>
+</odoo>

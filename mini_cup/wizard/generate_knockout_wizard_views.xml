@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mini_cup_generate_knockout_wizard_form" model="ir.ui.view">
+        <field name="name">mini_cup.generate.knockout.wizard.form</field>
+        <field name="model">mini_cup.generate.knockout.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Generate Bagan Knockout">
+                <sheet>
+                    <div class="alert alert-info" role="alert">
+                        Bagan Knockout (<strong>32B / 16B / 8B / Semifinal / Final</strong>) otomatis
+                        tersambung antar babak. Setiap kali pertandingan selesai, pemenang langsung
+                        maju otomatis ke babak berikutnya (termasuk penanganan <strong>BYE</strong> otomatis).
+                    </div>
+                    <group>
+                        <group string="Target Kelas &amp; Sumber Peserta">
+                            <field name="tournament_id" readonly="1"/>
+                            <field name="sport_id" invisible="1"/>
+                            <field name="division_id" options="{'no_create': True}"/>
+                            <field name="source_mode" widget="radio"/>
+                            <field name="qualifiers_per_pool"
+                                   attrs="{'invisible': [('source_mode', '=', 'all_participants')]}"/>
+                        </group>
+                        <group string="Pengaturan Bagan &amp; Podium">
+                            <field name="third_place_mode" widget="radio"/>
+                            <field name="shuffle_direct"
+                                   attrs="{'invisible': [('source_mode', '!=', 'all_participants')]}"/>
+                            <field name="reset_existing_knockout"/>
+                        </group>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_generate_knockout"
+                            type="object"
+                            string="Generate Bagan Knockout"
+                            class="btn-primary"/>
+                    <button string="Batal" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mini_cup_generate_knockout_wizard" model="ir.actions.act_window">
+        <field name="name">Generate Bagan Knockout</field>
+        <field name="res_model">mini_cup.generate.knockout.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mini_cup_generate_pool_wizard_form" model="ir.ui.view">
+        <field name="name">mini_cup.generate.pool.wizard.form</field>
+        <field name="model">mini_cup.generate.pool.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Generate Pool &amp; Jadwal Penyisihan">
+                <sheet>
+                    <div class="alert alert-info" role="alert">
+                        Peserta akan dibagi otomatis ke dalam <strong>Pool kecil penyisihan</strong>
+                        (terpisah untuk setiap Kelas / Grade: <strong>Grade A+ &amp; A</strong>,
+                        <strong>Grade B</strong>, dan <strong>Grade C</strong>).
+                        Mode <em>Seeding Merata</em> otomatis menyebar pemain <strong>Grade A+</strong> ke pool berbeda.
+                    </div>
+                    <group>
+                        <group string="Target &amp; Ukuran Pool">
+                            <field name="tournament_id" readonly="1"/>
+                            <field name="sport_id" invisible="1"/>
+                            <field name="division_ids" widget="many2many_tags"
+                                   options="{'no_create': True}"
+                                   placeholder="Semua kelas aktif..."/>
+                            <field name="split_mode" widget="radio"/>
+                            <field name="target_pool_size"
+                                   attrs="{'invisible': [('split_mode', '!=', 'by_size')]}"/>
+                            <field name="pool_count"
+                                   attrs="{'invisible': [('split_mode', '!=', 'by_count')]}"/>
+                            <field name="qualifiers_per_pool"/>
+                        </group>
+                        <group string="Distribusi &amp; Jadwal">
+                            <field name="distribution_mode" widget="radio"/>
+                            <field name="auto_generate_matches"/>
+                            <field name="reset_existing_pools"/>
+                            <field name="table_names" placeholder="Contoh: Meja 1, Meja 2, Meja 3"/>
+                            <field name="start_datetime"/>
+                            <field name="pool_interval_minutes"
+                                   attrs="{'invisible': [('start_datetime', '=', False)]}"/>
+                        </group>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_generate_pools"
+                            type="object"
+                            string="Generate Pool Sekarang"
+                            class="btn-primary"/>
+                    <button string="Batal" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mini_cup_generate_pool_wizard" model="ir.actions.act_window">
+        <field name="name">Generate Pool &amp; Jadwal Penyisihan</field>
+        <field name="res_model">mini_cup.generate.pool.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

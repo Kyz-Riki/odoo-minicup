@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mini_cup_import_registration_wizard_form" model="ir.ui.view">
+        <field name="name">mini_cup.import.registration.wizard.form</field>
+        <field name="model">mini_cup.import.registration.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Import Peserta dari Tournament Registration">
+                <sheet>
+                    <div class="alert alert-info" role="alert">
+                        Sistem akan menarik data <strong>Karyawan (Employee)</strong>, <strong>Departemen</strong>,
+                        dan <strong>Grade</strong> dari <strong>Tournament Registration</strong> lalu otomatis menempatkan
+                        ke kelas aktif turnamen (<strong>Grade A+ &amp; A</strong>, serta <strong>Grade B</strong> &amp; <strong>Grade C</strong>
+                        terpisah atau <strong>Grade B &amp; C</strong> gabungan).
+                    </div>
+                    <group>
+                        <group string="Pengaturan Import">
+                            <field name="tournament_id" readonly="1"/>
+                            <field name="sport_id" readonly="1"/>
+                            <field name="registered_only"/>
+                            <field name="skip_without_grade"/>
+                            <field name="default_division_id"
+                                   options="{'no_create': True}"
+                                   attrs="{'invisible': [('skip_without_grade', '=', True)], 'required': [('skip_without_grade', '=', False)]}"/>
+                        </group>
+                        <group string="Ringkasan Data Ditemukan">
+                            <field name="total_found_count" readonly="1"/>
+                            <field name="ready_to_import_count" readonly="1" class="fw-bold text-success"/>
+                            <field name="already_exists_count" readonly="1"/>
+                            <field name="no_grade_count" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Peserta Dilewati (Cek Grade / Kelas)"
+                           attrs="{'invisible': [('preview_notes', '=', False)]}">
+                        <field name="preview_notes" readonly="1" nolabel="1"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_import_participants"
+                            type="object"
+                            string="Import Peserta Sekarang"
+                            class="btn-primary"/>
+                    <button string="Batal" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mini_cup_import_registration_wizard" model="ir.actions.act_window">
+        <field name="name">Import Peserta dari Registrasi</field>
+        <field name="res_model">mini_cup.import.registration.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

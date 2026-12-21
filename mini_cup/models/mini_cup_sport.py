@@ -338,6 +338,35 @@ class MiniCupSport(models.Model):
         wo_score = cfg.get('walkover_direct_score', 3)
         return (0, 0, wo_score, 0)
 
+    def get_registration_mapping(self):
+        """Map this sport to (bool_field, grade_field) on `tournament.registration`.
+
+        Matches by `code` first, then falls back to normalized `name` keywords so
+        custom sport codes (e.g. 'TM') still map cleanly.
+        """
+        self.ensure_one()
+        code = (self.code or '').strip().lower()
+        name = (self.name or '').strip().lower()
+        mapping = {
+            'table_tennis': ('tenis_meja', 'grade_tenis_meja'),
+            'tenis_meja': ('tenis_meja', 'grade_tenis_meja'),
+            'tenis-meja': ('tenis_meja', 'grade_tenis_meja'),
+            'pingpong': ('tenis_meja', 'grade_tenis_meja'),
+            'tm': ('tenis_meja', 'grade_tenis_meja'),
+            'badminton': ('badminton', 'grade_badminton'),
+            'bulutangkis': ('badminton', 'grade_badminton'),
+            'futsal': ('futsal', 'grade_futsal'),
+        }
+        if code in mapping:
+            return mapping[code]
+        if 'tenis meja' in name or 'table tennis' in name or 'ping' in name:
+            return ('tenis_meja', 'grade_tenis_meja')
+        if 'badminton' in name or 'bulu tangkis' in name or 'bulutangkis' in name:
+            return ('badminton', 'grade_badminton')
+        if 'futsal' in name:
+            return ('futsal', 'grade_futsal')
+        return (None, None)
+
     def action_view_divisions(self):
         self.ensure_one()
         return {

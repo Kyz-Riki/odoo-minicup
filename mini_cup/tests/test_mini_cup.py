@@ -367,3 +367,258 @@ class TestMiniCupTableTennis(TransactionCase):
             ('tournament_id', '=', t_futsal.id),
         ])
         self.assertEqual(standings.mapped('standing_points'), [1, 1])
+
+    def test_08_employee_and_tournament_registration_auto_import(self):
+        """Verify auto-fill from hr.employee & bulk import from tournament.registration."""
+        dept_it = self.env['hr.department'].create({'name': 'IT Infra'})
+        dept_qc = self.env['hr.department'].create({'name': 'Quality Control'})
+
+        emp_ap = self.env['hr.employee'].create({'name': 'Rudi Santoso', 'department_id': dept_it.id})
+        emp_a = self.env['hr.employee'].create({'name': 'Siti Aminah', 'department_id': dept_qc.id})
+        emp_b = self.env['hr.employee'].create({'name': 'Tono Wijaya', 'department_id': dept_it.id})
+        emp_c = self.env['hr.employee'].create({'name': 'Wati Putri', 'department_id': dept_qc.id})
+        emp_futsal = self.env['hr.employee'].create({'name': 'Bambang Futsal', 'department_id': dept_it.id})
+
+        Registration = self.env['tournament.registration']
+        reg_ap = Registration.create({
+            'employee_id': emp_ap.id, 'tenis_meja': True, 'grade_tenis_meja': 'a_plus', 'state': 'registered',
+        })
+        Registration.create({
+            'employee_id': emp_a.id, 'tenis_meja': True, 'grade_tenis_meja': 'a', 'state': 'registered',
+        })
+        Registration.create({
+            'employee_id': emp_b.id, 'tenis_meja': True, 'grade_tenis_meja': 'b', 'state': 'registered',
+        })
+        Registration.create({
+            'employee_id': emp_c.id, 'tenis_meja': True, 'grade_tenis_meja': 'c', 'state': 'registered',
+        })
+        # Futsal-only registrant should NOT be imported into Tenis Meja tournament
+        Registration.create({
+            'employee_id': emp_futsal.id, 'futsal': True, 'grade_futsal': 'a', 'state': 'registered',
+        })
+
+        t_import = self.env['mini_cup.tournament'].create({
+            'name': 'Mini Cup Import Test 2026',
+            'sport_id': self.sport_tt.id,
+        })
+
+        # 1. Single participant created directly from registration_id auto-fills everything
+        p_single = self.env['mini_cup.participant'].create({
+            'tournament_id': t_import.id,
+            'registration_id': reg_ap.id,
+        })
+        self.assertEqual(p_single.employee_id, emp_ap)
+        self.assertEqual(p_single.name, 'Rudi Santoso')
+        self.assertEqual(p_single.department, 'IT Infra')
+        self.assertEqual(p_single.player_grade, 'a_plus')
+        self.assertEqual(p_single.division_id, self.div_a)
+
+        # 2. Bulk import pulls remaining 3 Tenis Meja registrants & skips Rudi + Futsal player
+        res = t_import.import_participants_from_registration(registered_only=True)
+        self.assertEqual(len(res['created']), 3)
+        self.assertEqual(res['skipped_existing'], 1)
+
+        div_a_names = set(t_import.participant_ids.filtered(lambda p: p.division_id == self.div_a).mapped('name'))
+        div_b_names = set(t_import.participant_ids.filtered(lambda p: p.division_id == self.div_b).mapped('name'))
+        div_c_names = set(t_import.participant_ids.filtered(lambda p: p.division_id == self.div_c).mapped('name'))
+
+        self.assertEqual(div_a_names, {'Rudi Santoso', 'Siti Aminah'})
+        self.assertEqual(div_b_names, {'Tono Wijaya'})
+        self.assertEqual(div_c_names, {'Wati Putri'})
+        self.assertNotIn('Bambang Futsal', t_import.participant_ids.mapped('name'))
+
+    def test_09_pool_generation_seeding_and_knockout_auto_progression(self):
+        """Verify Pool creation (A+ snake-draft seeding), per-pool standings, Knockout auto-advance & podium."""
+        t_pk = self.env['mini_cup.tournament'].create({
+            'name': 'Mini Cup BCM Format 2026',
+            'sport_id': self.sport_tt.id,
+            'tournament_format': 'pool_knockout',
+            'third_place_mode': 'shared',
+        })
+
+        # Create 12 players in Grade A+ & A: 4 A+ seeds + 8 A players -> 4 pools of 3
+        participants = self.env['mini_cup.participant']
+        for i in range(1, 5):
+            participants |= self.env['mini_cup.participant'].create({
+                'name': f'Seed A+ {i}',
+                'tournament_id': t_pk.id,
+                'player_grade': 'a_plus',
+                'division_id': self.div_a.id,
+            })
+        for i in range(1, 9):
+            participants |= self.env['mini_cup.participant'].create({
+                'name': f'Player A {i}',
+                'tournament_id': t_pk.id,
+                'player_grade': 'a',
+                'division_id': self.div_a.id,
+            })
+
+        # 1. Generate 4 Pools of 3 with Seeded A+ Snake Draft + Round Robin matches
+        pool_wiz = self.env['mini_cup.generate.pool.wizard'].create({
+            'tournament_id': t_pk.id,
+            'division_ids': [(6, 0, [self.div_a.id])],
+            'split_mode': 'by_size',
+            'target_pool_size': 3,
+            'qualifiers_per_pool': 1,
+            'distribution_mode': 'seeded',
+            'auto_generate_matches': True,
+        })
+        pool_wiz.action_generate_pools()
+
+        pools = self.env['mini_cup.pool'].search([
+            ('tournament_id', '=', t_pk.id),
+            ('division_id', '=', self.div_a.id),
+        ], order='sequence asc')
+        self.assertEqual(len(pools), 4)
+        # Every pool must have exactly 1 A+ seed and 3 total players, and 3 matches!
+        for pool in pools:
+            self.assertEqual(len(pool.participant_ids), 3)
+            self.assertEqual(len(pool.participant_ids.filtered(lambda p: p.player_grade == 'a_plus')), 1)
+            self.assertEqual(len(pool.match_ids), 3)
+
+        # 2. Generate skeleton Knockout bracket (4 qualifiers -> SF + Final)
+        ko_wiz = self.env['mini_cup.generate.knockout.wizard'].create({
+            'tournament_id': t_pk.id,
+            'division_id': self.div_a.id,
+            'source_mode': 'from_pools_skeleton',
+            'qualifiers_per_pool': 1,
+            'third_place_mode': 'shared',
+        })
+        ko_wiz.action_generate_knockout()
+
+        sf_matches = self.env['mini_cup.match'].search([
+            ('tournament_id', '=', t_pk.id),
+            ('division_id', '=', self.div_a.id),
+            ('stage', '=', 'knockout'),
+            ('knockout_round', '=', 'sf'),
+        ], order='bracket_position asc')
+        final_match = self.env['mini_cup.match'].search([
+            ('tournament_id', '=', t_pk.id),
+            ('division_id', '=', self.div_a.id),
+            ('stage', '=', 'knockout'),
+            ('knockout_round', '=', 'final'),
+        ], limit=1)
+        self.assertEqual(len(sf_matches), 2)
+        self.assertTrue(final_match)
+
+        # 3. Finish all pool matches (always let participant_a win 3-0) -> auto-sync fills SF slots!
+        group_matches = self.env['mini_cup.match'].search([
+            ('tournament_id', '=', t_pk.id),
+            ('division_id', '=', self.div_a.id),
+            ('stage', '=', 'group'),
+        ])
+        for gm in group_matches:
+            gm.write({
+                'set_ids': [
+                    (0, 0, {'set_number': 1, 'score_a': 11, 'score_b': 5}),
+                    (0, 0, {'set_number': 2, 'score_a': 11, 'score_b': 6}),
+                    (0, 0, {'set_number': 3, 'score_a': 11, 'score_b': 7}),
+                ]
+            })
+            gm.action_done()
+
+        # Both SF matches must now be auto-populated from pool winners!
+        self.assertTrue(sf_matches[0].participant_a_id and sf_matches[0].participant_b_id)
+        self.assertTrue(sf_matches[1].participant_a_id and sf_matches[1].participant_b_id)
+
+        # 4. Play SF1 & SF2 -> winners auto-advance to Final!
+        for sf in sf_matches:
+            sf.write({
+                'set_ids': [
+                    (0, 0, {'set_number': 1, 'score_a': 11, 'score_b': 8}),
+                    (0, 0, {'set_number': 2, 'score_a': 12, 'score_b': 10}),
+                    (0, 0, {'set_number': 3, 'score_a': 11, 'score_b': 9}),
+                ]
+            })
+            sf.action_done()
+
+        self.assertEqual(final_match.participant_a_id, sf_matches[0].winner_id)
+        self.assertEqual(final_match.participant_b_id, sf_matches[1].winner_id)
+
+        # 5. Play Final -> Podium has Champion, Runner-Up, and 2 shared 3rd-place winners!
+        final_match.write({
+            'set_ids': [
+                (0, 0, {'set_number': 1, 'score_a': 11, 'score_b': 9}),
+                (0, 0, {'set_number': 2, 'score_a': 11, 'score_b': 7}),
+                (0, 0, {'set_number': 3, 'score_a': 13, 'score_b': 11}),
+            ]
+        })
+        final_match.action_done()
+
+        podium = t_pk.get_division_podium(self.div_a)
+        self.assertEqual(podium['champion'], final_match.winner_id)
+        self.assertEqual(podium['runner_up'], final_match.loser_id)
+        self.assertEqual(len(podium['third_places']), 2)
+        self.assertIn(sf_matches[0].loser_id, podium['third_places'])
+        self.assertIn(sf_matches[1].loser_id, podium['third_places'])
+
+        # 6. Cannot reset SF while Final is already done!
+        with self.assertRaises(UserError):
+            sf_matches[0].action_reset_draft()
+
+    def test_09_merged_grade_b_and_c_mode(self):
+        """Verify optional merged Grade B & C mode works alongside default separate mode."""
+        div_bc = self.env.ref('mini_cup.division_tt_b_c')
+
+        # Existing/default tournament stays in separate mode with 3 classes
+        self.assertEqual(self.tournament.bc_division_mode, 'separate')
+        self.assertNotIn(div_bc, self.tournament.division_ids)
+        self.assertTrue(self.tournament.has_bc_mode_options)
+
+        # Create a new tournament with Grade B & C merged
+        t_merged = self.env['mini_cup.tournament'].create({
+            'name': 'Mini Cup B&C Gabungan',
+            'sport_id': self.sport_tt.id,
+            'bc_division_mode': 'merged',
+        })
+        self.assertEqual(len(t_merged.division_ids), 2)
+        self.assertIn(self.div_a, t_merged.division_ids)
+        self.assertIn(div_bc, t_merged.division_ids)
+        self.assertNotIn(self.div_b, t_merged.division_ids)
+        self.assertNotIn(self.div_c, t_merged.division_ids)
+
+        # Grade B and Grade C resolve to Grade B & C while preserving player_grade
+        self.assertEqual(t_merged.resolve_division_for_grade('b'), div_bc)
+        self.assertEqual(t_merged.resolve_division_for_grade('c'), div_bc)
+        self.assertEqual(t_merged.resolve_division_for_grade('a_plus'), self.div_a)
+
+        p_b = self.env['mini_cup.participant'].create({
+            'name': 'Hadi (B)',
+            'tournament_id': t_merged.id,
+            'player_grade': 'b',
+        })
+        p_c = self.env['mini_cup.participant'].create({
+            'name': 'Indra (C)',
+            'tournament_id': t_merged.id,
+            'player_grade': 'c',
+        })
+        self.assertEqual(p_b.division_id, div_bc)
+        self.assertEqual(p_c.division_id, div_bc)
+        self.assertEqual(p_b.player_grade, 'b')
+        self.assertEqual(p_c.player_grade, 'c')
+
+        # Switching mode after participants exist must be blocked
+        with self.assertRaises(ValidationError):
+            t_merged.write({'bc_division_mode': 'separate'})
+
+        # Overlapping divisions (Grade B + Grade B & C together) must be blocked
+        with self.assertRaises(ValidationError):
+            self.env['mini_cup.tournament'].create({
+                'name': 'Invalid Overlap',
+                'sport_id': self.sport_tt.id,
+                'division_ids': [(6, 0, [self.div_a.id, self.div_b.id, div_bc.id])],
+            })
+
+        # Switching mode works freely before participants are added
+        t_switch = self.env['mini_cup.tournament'].create({
+            'name': 'Mini Cup Switchable',
+            'sport_id': self.sport_tt.id,
+        })
+        self.assertEqual(len(t_switch.division_ids), 3)
+        t_switch.write({'bc_division_mode': 'merged'})
+        self.assertEqual(t_switch.division_ids, self.div_a | div_bc)
+        t_switch.write({'bc_division_mode': 'separate'})
+        self.assertEqual(t_switch.division_ids, self.div_a | self.div_b | self.div_c)
+
+
+

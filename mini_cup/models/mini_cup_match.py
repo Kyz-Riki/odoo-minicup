@@ -51,6 +51,91 @@ class MiniCupMatch(models.Model):
         store=True,
         readonly=True,
     )
+    stage = fields.Selection(
+        selection=[
+            ('group', 'Penyisihan Pool / Liga'),
+            ('knockout', 'Babak Gugur (Knockout)'),
+        ],
+        string='Babak / Stage',
+        default='group',
+        required=True,
+        tracking=True,
+    )
+    pool_id = fields.Many2one(
+        comodel_name='mini_cup.pool',
+        string='Pool / Grup',
+        domain="[('tournament_id', '=', tournament_id), ('division_id', '=', division_id)]",
+        ondelete='set null',
+        tracking=True,
+    )
+    knockout_round = fields.Selection(
+        selection=[
+            ('r32', '32 Besar'),
+            ('r16', '16 Besar'),
+            ('qf', '8 Besar (Perempat Final)'),
+            ('sf', 'Semifinal'),
+            ('third_place', 'Perebutan Juara 3'),
+            ('final', 'Final'),
+        ],
+        string='Babak Knockout',
+        tracking=True,
+    )
+    bracket_side = fields.Selection(
+        selection=[
+            ('left', 'Sisi Kiri'),
+            ('right', 'Sisi Kanan'),
+            ('center', 'Tengah / Final'),
+        ],
+        string='Sisi Bagan',
+        default='left',
+    )
+    bracket_position = fields.Integer(
+        string='Urutan Slot Bagan',
+        default=1,
+    )
+    slot_a_label = fields.Char(
+        string='Label Slot A',
+        help='Teks placeholder sebelum Peserta A terisi (contoh: Juara Pool 1).',
+    )
+    slot_b_label = fields.Char(
+        string='Label Slot B',
+        help='Teks placeholder sebelum Peserta B terisi (contoh: Juara Pool 2).',
+    )
+    source_pool_a_id = fields.Many2one(
+        comodel_name='mini_cup.pool',
+        string='Pool Asal A',
+        ondelete='set null',
+    )
+    source_pool_a_rank = fields.Integer(string='Peringkat Asal A', default=1)
+    source_pool_b_id = fields.Many2one(
+        comodel_name='mini_cup.pool',
+        string='Pool Asal B',
+        ondelete='set null',
+    )
+    source_pool_b_rank = fields.Integer(string='Peringkat Asal B', default=1)
+    next_match_id = fields.Many2one(
+        comodel_name='mini_cup.match',
+        string='Match Babak Berikutnya',
+        ondelete='set null',
+    )
+    next_match_slot = fields.Selection(
+        selection=[('a', 'Peserta A'), ('b', 'Peserta B')],
+        string='Slot Babak Berikutnya',
+    )
+    loser_next_match_id = fields.Many2one(
+        comodel_name='mini_cup.match',
+        string='Match Perebutan Juara 3',
+        ondelete='set null',
+    )
+    loser_next_match_slot = fields.Selection(
+        selection=[('a', 'Peserta A'), ('b', 'Peserta B')],
+        string='Slot Perebutan Juara 3',
+    )
+    is_bye = fields.Boolean(
+        string='BYE (Lolos Otomatis)',
+        default=False,
+        tracking=True,
+    )
     round_number = fields.Integer(
         string='Ronde',
         default=1,
@@ -67,14 +152,14 @@ class MiniCupMatch(models.Model):
     participant_a_id = fields.Many2one(
         comodel_name='mini_cup.participant',
         string='Peserta A',
-        required=True,
+        required=False,
         domain="[('tournament_id', '=', tournament_id), ('division_id', '=', division_id)]",
         tracking=True,
     )
     participant_b_id = fields.Many2one(
         comodel_name='mini_cup.participant',
         string='Peserta B',
-        required=True,
+        required=False,
         domain="[('tournament_id', '=', tournament_id), ('division_id', '=', division_id)]",
         tracking=True,
     )
@@ -202,17 +287,42 @@ class MiniCupMatch(models.Model):
     )
     notes = fields.Text(string='Catatan Pertandingan')
 
-    @api.depends('division_id.name', 'participant_a_id.name', 'participant_b_id.name', 'reference')
+    @api.depends(
+        'division_id.name',
+        'stage',
+        'pool_id.name',
+        'knockout_round',
+        'bracket_position',
+        'participant_a_id.name',
+        'participant_b_id.name',
+        'slot_a_label',
+        'slot_b_label',
+        'is_bye',
+        'reference',
+    )
     def _compute_name(self):
+        ko_labels = dict(self._fields['knockout_round'].selection)
         for rec in self:
-            div_prefix = ('[%s] ' % rec.division_id.name) if rec.division_id else ''
-            pa_name = rec.participant_a_id.name or '?'
-            pb_name = rec.participant_b_id.name or '?'
-            rec.name = '%s%s vs %s' % (div_prefix, pa_name, pb_name)
+            ctx_parts = []
+            if rec.division_id:
+                ctx_parts.append(rec.division_id.name)
+            if rec.stage == 'knockout' and rec.knockout_round:
+                ko_txt = ko_labels.get(rec.knockout_round, rec.knockout_round)
+                if rec.knockout_round not in ('final', 'third_place') and rec.bracket_position:
+                    ko_txt = '%s #%s' % (ko_txt, rec.bracket_position)
+                ctx_parts.append(ko_txt)
+            elif rec.pool_id:
+                ctx_parts.append(rec.pool_id.name)
+
+            prefix = ('[%s] ' % ' - '.join(ctx_parts)) if ctx_parts else ''
+            pa_name = rec.participant_a_id.name or rec.slot_a_label or ('BYE' if rec.is_bye else 'TBD')
+            pb_name = rec.participant_b_id.name or rec.slot_b_label or ('BYE' if rec.is_bye else 'TBD')
+            rec.name = '%s%s vs %s' % (prefix, pa_name, pb_name)
 
     @api.depends(
         'scoring_type',
         'state',
+        'is_bye',
         'is_walkover',
         'walkover_winner',
         'participant_a_id',
@@ -243,7 +353,13 @@ class MiniCupMatch(models.Model):
             score_display = '0 - 0'
             summary = ''
 
-            if rec.is_walkover and rec.walkover_winner in ('a', 'b') and rec.sport_id:
+            if rec.is_bye:
+                winner = rec.participant_a_id or rec.participant_b_id
+                loser = False
+                score_display = 'BYE'
+                summary = _('BYE (Lolos Otomatis)')
+
+            elif rec.is_walkover and rec.walkover_winner in ('a', 'b') and rec.sport_id:
                 rules = rec.tournament_id.get_rule_dict()
                 w_sets, l_sets, w_pts, l_pts = rec.sport_id.get_walkover_result(rules=rules)
                 if rec.walkover_winner == 'a':
@@ -349,37 +465,53 @@ class MiniCupMatch(models.Model):
                 line.set_number = next_num
             used.add(line.set_number)
 
-    @api.constrains('tournament_id', 'division_id', 'participant_a_id', 'participant_b_id')
+    @api.constrains(
+        'tournament_id', 'division_id', 'stage', 'pool_id',
+        'participant_a_id', 'participant_b_id',
+    )
     def _check_participants_and_class_separation(self):
         for rec in self:
-            if rec.participant_a_id == rec.participant_b_id:
-                raise ValidationError(_('Peserta A dan Peserta B tidak boleh sama!'))
             if rec.division_id.sport_id != rec.tournament_id.sport_id:
                 raise ValidationError(
                     _('Kelas "%s" bukan milik cabang olahraga "%s".')
                     % (rec.division_id.name, rec.tournament_id.sport_id.name)
                 )
-            if (
-                rec.participant_a_id.tournament_id != rec.tournament_id
-                or rec.participant_b_id.tournament_id != rec.tournament_id
-            ):
-                raise ValidationError(
-                    _('Kedua peserta harus terdaftar pada turnamen "%s".') % rec.tournament_id.name
-                )
-            if (
-                rec.participant_a_id.division_id != rec.division_id
-                or rec.participant_b_id.division_id != rec.division_id
-            ):
-                raise ValidationError(
-                    _('Pertandingan hanya boleh mempertemukan peserta dalam Kelas/Grade yang sama! '
-                      'Kelas "%s" (%s) dan "%s" (%s) terpisah dan tidak boleh digabung.')
-                    % (
-                        rec.participant_a_id.name,
-                        rec.participant_a_id.division_id.name,
-                        rec.participant_b_id.name,
-                        rec.participant_b_id.division_id.name,
+            if rec.pool_id:
+                if (
+                    rec.pool_id.tournament_id != rec.tournament_id
+                    or rec.pool_id.division_id != rec.division_id
+                ):
+                    raise ValidationError(
+                        _('Pool "%s" bukan milik kelas "%s" pada turnamen "%s".')
+                        % (rec.pool_id.name, rec.division_id.name, rec.tournament_id.name)
                     )
-                )
+            if rec.stage == 'group':
+                if not rec.participant_a_id or not rec.participant_b_id:
+                    raise ValidationError(
+                        _('Peserta A dan Peserta B wajib diisi untuk pertandingan penyisihan/liga!')
+                    )
+            if rec.participant_a_id and rec.participant_b_id:
+                if rec.participant_a_id == rec.participant_b_id:
+                    raise ValidationError(_('Peserta A dan Peserta B tidak boleh sama!'))
+            for participant in (rec.participant_a_id, rec.participant_b_id):
+                if not participant:
+                    continue
+                if participant.tournament_id != rec.tournament_id:
+                    raise ValidationError(
+                        _('Peserta "%s" harus terdaftar pada turnamen "%s".')
+                        % (participant.name, rec.tournament_id.name)
+                    )
+                if participant.division_id != rec.division_id:
+                    raise ValidationError(
+                        _('Pertandingan hanya boleh mempertemukan peserta dalam Kelas/Grade yang sama! '
+                          'Peserta "%s" berada di kelas "%s", bukan "%s".')
+                        % (participant.name, participant.division_id.name, rec.division_id.name)
+                    )
+                if rec.stage == 'group' and rec.pool_id and participant.pool_id != rec.pool_id:
+                    raise ValidationError(
+                        _('Peserta "%s" bukan anggota "%s". Pertandingan pool harus sesama anggota pool.')
+                        % (participant.name, rec.pool_id.name)
+                    )
 
     @api.constrains('direct_score_a', 'direct_score_b')
     def _check_direct_scores(self):
@@ -388,7 +520,7 @@ class MiniCupMatch(models.Model):
                 raise ValidationError(_('Skor pertandingan tidak boleh negatif.'))
 
     @api.constrains(
-        'state', 'is_walkover', 'walkover_winner', 'set_ids',
+        'state', 'is_bye', 'is_walkover', 'walkover_winner', 'set_ids',
         'direct_score_a', 'direct_score_b',
     )
     def _check_completed_match(self):
@@ -399,6 +531,16 @@ class MiniCupMatch(models.Model):
     def _validate_match_completion(self):
         """Strictly validate Best-of-N, 11-point & Deuce rules before marking match done."""
         self.ensure_one()
+        if self.is_bye:
+            if not (self.participant_a_id or self.participant_b_id):
+                raise ValidationError(_('Slot BYE belum memiliki peserta yang lolos otomatis.'))
+            return True
+
+        if not self.participant_a_id or not self.participant_b_id:
+            raise ValidationError(
+                _('Peserta A dan Peserta B harus sudah terisi sebelum menyelesaikan pertandingan.')
+            )
+
         if self.is_walkover:
             if self.walkover_winner not in ('a', 'b'):
                 raise ValidationError(_('Pilih pemenang Walkover (WO) terlebih dahulu.'))
@@ -464,7 +606,13 @@ class MiniCupMatch(models.Model):
         # score_based validation
         if self.direct_score_a < 0 or self.direct_score_b < 0:
             raise ValidationError(_('Skor pertandingan tidak boleh negatif.'))
-        if self.direct_score_a == self.direct_score_b and not rules['allow_draw']:
+        if self.direct_score_a == self.direct_score_b and (
+            self.stage == 'knockout' or not rules['allow_draw']
+        ):
+            if self.stage == 'knockout':
+                raise ValidationError(
+                    _('Pertandingan babak Knockout tidak boleh berakhir seri (harus ada pemenang).')
+                )
             raise ValidationError(
                 _('Cabang olahraga "%s" tidak mengizinkan hasil seri.') % self.sport_id.name
             )
@@ -492,7 +640,7 @@ class MiniCupMatch(models.Model):
             MiniCupMatch, self.with_context(allow_match_set_write=True)
         ).create(vals_list)
         if not self.env.context.get('skip_standing_recompute'):
-            done_records = records.filtered(lambda r: r.state == 'done')
+            done_records = records.filtered(lambda r: r.state == 'done' and r.stage == 'group')
             if done_records:
                 pairs = {(r.tournament_id, r.division_id) for r in done_records}
                 done_records._recompute_affected_standings(pairs)
@@ -502,7 +650,7 @@ class MiniCupMatch(models.Model):
         was_done_pairs = {
             (r.tournament_id, r.division_id)
             for r in self
-            if r.state == 'done'
+            if r.state == 'done' and r.stage == 'group'
         }
         already_locked = any(r.state in ('done', 'cancelled') for r in self)
         ctx_self = (
@@ -515,7 +663,7 @@ class MiniCupMatch(models.Model):
             now_done_pairs = {
                 (r.tournament_id, r.division_id)
                 for r in self
-                if r.state == 'done'
+                if r.state == 'done' and r.stage == 'group'
             }
             affected = was_done_pairs | now_done_pairs
             if affected:
@@ -526,7 +674,7 @@ class MiniCupMatch(models.Model):
         affected_pairs = {
             (r.tournament_id, r.division_id)
             for r in self
-            if r.state == 'done'
+            if r.state == 'done' and r.stage == 'group'
         }
         res = super().unlink()
         if affected_pairs and not self.env.context.get('skip_standing_recompute'):
@@ -572,19 +720,85 @@ class MiniCupMatch(models.Model):
         for rec in self:
             if rec.state != 'draft':
                 continue
+            if not rec.is_bye and (not rec.participant_a_id or not rec.participant_b_id):
+                raise UserError(
+                    _('Peserta A dan Peserta B harus sudah terisi sebelum memulai pertandingan.')
+                )
             rec.state = 'in_progress'
             if rec.scoring_type == 'set_based' and not rec.set_ids and not rec.is_walkover:
                 rec.action_prepare_sets()
+
+    def _propagate_knockout_result(self):
+        """Advance winner (and loser if 3rd-place playoff exists) to next bracket match."""
+        for rec in self:
+            if rec.stage != 'knockout' or rec.state != 'done':
+                continue
+            if rec.next_match_id and rec.next_match_slot in ('a', 'b') and rec.winner_id:
+                nxt = rec.next_match_id
+                if nxt.state not in ('done', 'cancelled'):
+                    field_name = 'participant_a_id' if rec.next_match_slot == 'a' else 'participant_b_id'
+                    if getattr(nxt, field_name) != rec.winner_id:
+                        nxt.write({field_name: rec.winner_id.id})
+                    if nxt.is_bye and nxt.state == 'draft':
+                        nxt.action_done()
+            if (
+                rec.loser_next_match_id
+                and rec.loser_next_match_slot in ('a', 'b')
+                and rec.loser_id
+            ):
+                nxt_l = rec.loser_next_match_id
+                if nxt_l.state not in ('done', 'cancelled'):
+                    field_name = (
+                        'participant_a_id' if rec.loser_next_match_slot == 'a' else 'participant_b_id'
+                    )
+                    if getattr(nxt_l, field_name) != rec.loser_id:
+                        nxt_l.write({field_name: rec.loser_id.id})
+
+    def _rollback_knockout_result(self):
+        """Clear propagated slots in downstream knockout matches before resetting to draft."""
+        for rec in self:
+            if rec.stage != 'knockout':
+                continue
+            for nxt, slot, participant in (
+                (rec.next_match_id, rec.next_match_slot, rec.winner_id),
+                (rec.loser_next_match_id, rec.loser_next_match_slot, rec.loser_id),
+            ):
+                if not nxt or slot not in ('a', 'b') or not participant:
+                    continue
+                field_name = 'participant_a_id' if slot == 'a' else 'participant_b_id'
+                if getattr(nxt, field_name) == participant:
+                    if nxt.state == 'done':
+                        raise UserError(
+                            _('Tidak dapat mengembalikan pertandingan "%s" ke Draft karena pertandingan '
+                              'babak berikutnya ("%s") sudah Selesai. Kembalikan "%s" ke Draft terlebih dahulu.')
+                            % (rec.name, nxt.name, nxt.name)
+                        )
+                    nxt.write({field_name: False})
 
     def action_done(self):
         for rec in self:
             rec._validate_match_completion()
         self.write({'state': 'done'})
+        # Auto-advance knockout winners
+        ko_matches = self.filtered(lambda m: m.stage == 'knockout')
+        if ko_matches:
+            ko_matches._propagate_knockout_result()
+        # Auto-sync completed pools into skeleton knockout brackets
+        pool_matches = self.filtered(lambda m: m.stage == 'group' and m.pool_id)
+        if pool_matches:
+            for tournament in pool_matches.mapped('tournament_id'):
+                divs = pool_matches.filtered(lambda m, _t=tournament: m.tournament_id == _t).mapped('division_id')
+                tournament.sync_pool_qualifiers_to_knockout(
+                    division_ids=divs,
+                    only_completed_pools=True,
+                )
 
     def action_cancel(self):
+        self._rollback_knockout_result()
         self.write({'state': 'cancelled'})
 
     def action_reset_draft(self):
+        self._rollback_knockout_result()
         self.write({'state': 'draft'})
 
 

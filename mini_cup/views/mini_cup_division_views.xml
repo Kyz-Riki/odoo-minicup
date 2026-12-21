@@ -10,6 +10,7 @@
                 <field name="name"/>
                 <field name="code"/>
                 <field name="allowed_grades"/>
+                <field name="default_in_tournament" optional="show"/>
                 <field name="description"/>
             </tree>
         </field>
@@ -30,6 +31,7 @@
                         <group>
                             <field name="sequence"/>
                             <field name="allowed_grades" placeholder="contoh: a_plus,a"/>
+                            <field name="default_in_tournament"/>
                             <field name="color" widget="color_picker"/>
                             <field name="active"/>
                         </group>

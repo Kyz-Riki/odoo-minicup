@@ -4,7 +4,7 @@ from odoo import _, api, fields, models
 class MiniCupStanding(models.Model):
     _name = 'mini_cup.standing'
     _description = 'Klasemen Mini Cup'
-    _order = 'tournament_id desc, division_sequence asc, division_id asc, rank asc, id asc'
+    _order = 'tournament_id desc, division_sequence asc, division_id asc, pool_sequence asc, pool_id asc, rank asc, id asc'
 
     tournament_id = fields.Many2one(
         comodel_name='mini_cup.tournament',
@@ -45,11 +45,30 @@ class MiniCupStanding(models.Model):
         store=True,
         readonly=True,
     )
+    pool_id = fields.Many2one(
+        comodel_name='mini_cup.pool',
+        related='participant_id.pool_id',
+        string='Pool / Grup',
+        store=True,
+        readonly=True,
+    )
+    pool_sequence = fields.Integer(
+        related='pool_id.sequence',
+        store=True,
+        readonly=True,
+    )
     participant_id = fields.Many2one(
         comodel_name='mini_cup.participant',
         string='Peserta / Tim',
         required=True,
         ondelete='cascade',
+    )
+    employee_id = fields.Many2one(
+        comodel_name='hr.employee',
+        related='participant_id.employee_id',
+        string='Karyawan',
+        store=True,
+        readonly=True,
     )
     player_grade = fields.Selection(
         related='participant_id.player_grade',
@@ -59,7 +78,7 @@ class MiniCupStanding(models.Model):
     )
     department = fields.Char(
         related='participant_id.department',
-        string='Divisi / Unit',
+        string='Departemen / Unit',
         store=True,
         readonly=True,
     )
@@ -82,6 +101,7 @@ class MiniCupStanding(models.Model):
     point_ratio = fields.Float(string='Rasio Poin', digits=(10, 3), default=0.0, readonly=True)
 
     standing_points = fields.Integer(string='Poin Klasemen', default=0, readonly=True)
+    is_qualified = fields.Boolean(string='Lolos Knockout', default=False, readonly=True)
     last_updated = fields.Datetime(string='Diperbarui', readonly=True)
 
     _sql_constraints = [

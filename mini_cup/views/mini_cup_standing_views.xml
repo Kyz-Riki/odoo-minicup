@@ -12,10 +12,12 @@
                 <field name="tournament_id" optional="show"/>
                 <field name="sport_id" optional="hide"/>
                 <field name="division_id"/>
+                <field name="pool_id" optional="show"/>
                 <field name="participant_id"/>
+                <field name="employee_id" optional="hide"/>
                 <field name="player_grade" widget="badge"
                        decoration-danger="player_grade == 'a_plus'"
-                       decoration-warning="player_grade == 'a'"
+                       decoration-warning="player_grade in ('a', 'b_plus')"
                        decoration-info="player_grade == 'b'"
                        decoration-success="player_grade == 'c'"/>
                 <field name="department" optional="hide"/>
@@ -33,6 +35,7 @@
                 <field name="point_diff" string="Sel. Poin" optional="show"/>
                 <field name="point_ratio" string="Rasio Poin" optional="hide"/>
                 <field name="standing_points" string="Poin Klasemen" decoration-bf="1"/>
+                <field name="is_qualified" string="Lolos" optional="show"/>
                 <field name="last_updated" optional="hide"/>
                 <button name="action_view_participant_matches" type="object"
                         string="Riwayat Match" icon="fa-list" class="btn-link"/>
@@ -81,13 +84,18 @@
                         domain="[('division_code', '=', 'A_PLUS_A')]"/>
                 <filter name="filter_grade_b" string="Kelas Grade B"
                         domain="[('division_code', '=', 'B')]"/>
+                <filter name="filter_grade_b_c" string="Kelas Grade B &amp; C"
+                        domain="[('division_code', '=', 'B_C')]"/>
                 <filter name="filter_grade_c" string="Kelas Grade C"
                         domain="[('division_code', '=', 'C')]"/>
                 <separator/>
+                <filter name="filter_qualified" string="Lolos Knockout"
+                        domain="[('is_qualified', '=', True)]"/>
                 <filter name="filter_top3" string="Top 3 Tiap Kelas"
                         domain="[('rank', '&lt;=', 3), ('rank', '&gt;', 0)]"/>
                 <group expand="0" string="Group By">
                     <filter name="group_by_division" string="Kelas / Grade" context="{'group_by': 'division_id'}"/>
+                    <filter name="group_by_pool" string="Pool / Grup" context="{'group_by': 'pool_id'}"/>
                     <filter name="group_by_tournament" string="Turnamen" context="{'group_by': 'tournament_id'}"/>
                     <filter name="group_by_sport" string="Cabang Olahraga" context="{'group_by': 'sport_id'}"/>
                 </group>
@@ -115,6 +123,14 @@
         <field name="res_model">mini_cup.standing</field>
         <field name="view_mode">tree,graph,pivot</field>
         <field name="domain">[('division_code', '=', 'B')]</field>
+        <field name="context">{'search_default_group_by_tournament': 1}</field>
+    </record>
+
+    <record id="action_mini_cup_standing_grade_b_c" model="ir.actions.act_window">
+        <field name="name">Klasemen - Grade B &amp; C</field>
+        <field name="res_model">mini_cup.standing</field>
+        <field name="view_mode">tree,graph,pivot</field>
+        <field name="domain">[('division_code', '=', 'B_C')]</field>
         <field name="context">{'search_default_group_by_tournament': 1}</field>
     </record>
 

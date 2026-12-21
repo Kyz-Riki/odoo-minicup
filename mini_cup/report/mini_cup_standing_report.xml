@@ -55,10 +55,31 @@
                                     <p class="text-muted fst-italic">Belum ada peserta di kelas ini.</p>
                                 </t>
 
+                                <!-- Podium Juara (if Knockout Final/Semifinal finished) -->
+                                <t t-set="podium" t-value="block.get('podium') or {}"/>
+                                <t t-if="podium.get('champion') or podium.get('third_places')">
+                                    <div class="mb-2 p-2" style="background-color: #fef9c3; border: 1px solid #facc15; border-radius: 4px; font-size: 12px;">
+                                        <strong>Podium <t t-esc="block['division'].name"/>:</strong>
+                                        <t t-if="podium.get('champion')">
+                                            &#160;Juara 1: <strong><t t-esc="podium['champion'].name"/></strong>
+                                        </t>
+                                        <t t-if="podium.get('runner_up')">
+                                            &#160;| Juara 2: <strong><t t-esc="podium['runner_up'].name"/></strong>
+                                        </t>
+                                        <t t-if="podium.get('third_places')">
+                                            &#160;| Juara 3:
+                                            <strong><t t-esc="', '.join(podium['third_places'].mapped('name'))"/></strong>
+                                        </t>
+                                    </div>
+                                </t>
+
                                 <t t-if="block['standings']">
                                     <table class="table table-sm table-bordered" style="font-size: 12px;">
                                         <thead style="background-color: #f0f3f7;">
                                             <tr>
+                                                <t t-if="block.get('pool_blocks')">
+                                                    <th class="text-center">Pool</th>
+                                                </t>
                                                 <th class="text-center" style="width: 40px;">Pos</th>
                                                 <th>Peserta / Tim</th>
                                                 <th class="text-center">Grade</th>
@@ -82,7 +103,10 @@
                                         </thead>
                                         <tbody>
                                             <t t-foreach="block['standings']" t-as="line">
-                                                <tr t-att-style="'background-color: #fff8dc; font-weight: bold;' if line.rank == 1 else ''">
+                                                <tr t-att-style="'background-color: #dcfce7; font-weight: bold;' if line.is_qualified else ('background-color: #fff8dc; font-weight: bold;' if line.rank == 1 else '')">
+                                                    <t t-if="block.get('pool_blocks')">
+                                                        <td class="text-center"><t t-esc="line.pool_id.name or '-'"/></td>
+                                                    </t>
                                                     <td class="text-center"><t t-esc="line.rank"/></td>
                                                     <td>
                                                         <t t-esc="line.participant_id.name"/>

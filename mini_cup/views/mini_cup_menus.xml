@@ -31,18 +31,41 @@
               action="action_mini_cup_standing_grade_b"
               sequence="30"/>
 
+    <menuitem id="menu_mini_cup_standing_grade_b_c"
+              name="Grade B &amp; C"
+              parent="menu_mini_cup_standings_root"
+              action="action_mini_cup_standing_grade_b_c"
+              sequence="35"/>
+
     <menuitem id="menu_mini_cup_standing_grade_c"
               name="Grade C"
               parent="menu_mini_cup_standings_root"
               action="action_mini_cup_standing_grade_c"
               sequence="40"/>
 
-    <!-- 2. Pertandingan -->
-    <menuitem id="menu_mini_cup_match"
+    <!-- 2. Pertandingan & Bagan -->
+    <menuitem id="menu_mini_cup_matches_root"
               name="Pertandingan"
               parent="menu_mini_cup_root"
-              action="action_mini_cup_match"
               sequence="20"/>
+
+    <menuitem id="menu_mini_cup_match"
+              name="Semua Pertandingan"
+              parent="menu_mini_cup_matches_root"
+              action="action_mini_cup_match"
+              sequence="10"/>
+
+    <menuitem id="menu_mini_cup_pool"
+              name="Pool Penyisihan"
+              parent="menu_mini_cup_matches_root"
+              action="action_mini_cup_pool"
+              sequence="20"/>
+
+    <menuitem id="menu_mini_cup_match_knockout"
+              name="Bagan Knockout"
+              parent="menu_mini_cup_matches_root"
+              action="action_mini_cup_match_knockout"
+              sequence="30"/>
 
     <!-- 3. Turnamen -->
     <menuitem id="menu_mini_cup_tournament"

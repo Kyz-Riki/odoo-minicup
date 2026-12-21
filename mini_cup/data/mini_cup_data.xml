@@ -50,5 +50,17 @@
             <field name="allowed_grades">c</field>
             <field name="description">Kelas khusus peserta Grade C (terpisah dari Grade A+ &amp; A dan Grade B).</field>
         </record>
+
+        <!-- Varian Opsional: Kelas Gabungan Grade B & C (seperti konsep Grade A+ & A) -->
+        <record id="division_tt_b_c" model="mini_cup.division">
+            <field name="name">Grade B &amp; C</field>
+            <field name="code">B_C</field>
+            <field name="sport_id" ref="sport_table_tennis"/>
+            <field name="sequence">25</field>
+            <field name="color">2</field>
+            <field name="allowed_grades">b,c</field>
+            <field name="default_in_tournament" eval="False"/>
+            <field name="description">Kelas gabungan opsional untuk peserta Grade B dan Grade C (alternatif dari Grade B dan Grade C terpisah).</field>
+        </record>
     </data>
 </odoo>

@@ -8,15 +8,18 @@
                 <field name="tournament_id"/>
                 <field name="sport_id" optional="show"/>
                 <field name="division_id"/>
+                <field name="pool_id" optional="show"/>
                 <field name="name"/>
+                <field name="employee_id" optional="show"/>
+                <field name="registration_id" optional="hide"/>
                 <field name="player_grade" widget="badge"
                        decoration-danger="player_grade == 'a_plus'"
-                       decoration-warning="player_grade == 'a'"
+                       decoration-warning="player_grade in ('a', 'b_plus')"
                        decoration-info="player_grade == 'b'"
                        decoration-success="player_grade == 'c'"/>
+                <field name="gender" optional="hide"/>
                 <field name="participant_type" optional="hide"/>
                 <field name="department" optional="show"/>
-                <field name="partner_id" optional="hide"/>
                 <field name="match_count" string="Match"/>
             </tree>
         </field>
@@ -35,23 +38,29 @@
                     </div>
                     <widget name="web_ribbon" title="Diarsipkan" bg_color="bg-danger"
                             attrs="{'invisible': [('active', '=', True)]}"/>
+                    <field name="available_registration_ids" invisible="1"/>
                     <div class="oe_title">
                         <label for="name"/>
                         <h1>
-                            <field name="name" placeholder="Nama Pemain / Tim..."/>
+                            <field name="name" placeholder="Otomatis terisi dari Registrasi / Employee..."/>
                         </h1>
                     </div>
                     <group>
                         <group string="Informasi Turnamen &amp; Kelas">
                             <field name="tournament_id"/>
                             <field name="sport_id" readonly="1"/>
+                            <field name="registration_id"
+                                   domain="[('id', 'in', available_registration_ids)]"
+                                   options="{'no_create': True}"/>
                             <field name="player_grade"/>
                             <field name="division_id" options="{'no_create': True}"/>
+                            <field name="pool_id" options="{'no_create': True}"/>
                         </group>
-                        <group string="Detail Peserta">
+                        <group string="Data Karyawan (Employee)">
+                            <field name="employee_id" options="{'no_create': True}"/>
+                            <field name="gender" readonly="1"/>
+                            <field name="department" placeholder="Otomatis dari Departemen Karyawan"/>
                             <field name="participant_type"/>
-                            <field name="partner_id"/>
-                            <field name="department" placeholder="Divisi / Departemen / Klub"/>
                             <field name="active"/>
                         </group>
                     </group>
@@ -69,6 +78,8 @@
         <field name="arch" type="xml">
             <search string="Cari Peserta">
                 <field name="name"/>
+                <field name="employee_id"/>
+                <field name="registration_id"/>
                 <field name="tournament_id"/>
                 <field name="division_id"/>
                 <field name="department"/>
@@ -77,12 +88,16 @@
                 <filter name="filter_grade_b" string="Grade B" domain="[('player_grade', '=', 'b')]"/>
                 <filter name="filter_grade_c" string="Grade C" domain="[('player_grade', '=', 'c')]"/>
                 <separator/>
+                <filter name="filter_from_registration" string="Dari Tournament Registration"
+                        domain="[('registration_id', '!=', False)]"/>
                 <filter name="filter_archived" string="Diarsipkan" domain="[('active', '=', False)]"/>
                 <group expand="0" string="Group By">
                     <filter name="group_by_division" string="Kelas / Grade" context="{'group_by': 'division_id'}"/>
+                    <filter name="group_by_pool" string="Pool / Grup" context="{'group_by': 'pool_id'}"/>
                     <filter name="group_by_tournament" string="Turnamen" context="{'group_by': 'tournament_id'}"/>
                     <filter name="group_by_sport" string="Cabang Olahraga" context="{'group_by': 'sport_id'}"/>
                     <filter name="group_by_player_grade" string="Grade Asal" context="{'group_by': 'player_grade'}"/>
+                    <filter name="group_by_department" string="Departemen" context="{'group_by': 'department'}"/>
                 </group>
             </search>
         </field>

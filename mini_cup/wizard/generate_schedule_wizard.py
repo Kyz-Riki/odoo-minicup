@@ -122,15 +122,18 @@ class MiniCupGenerateScheduleWizard(models.TransientModel):
             existing_matches = Match.search([
                 ('tournament_id', '=', tournament.id),
                 ('division_id', '=', division.id),
+                ('stage', '=', 'group'),
                 ('state', '!=', 'cancelled'),
             ])
             existing_unordered = {
                 frozenset((m.participant_a_id.id, m.participant_b_id.id))
                 for m in existing_matches
+                if m.participant_a_id and m.participant_b_id
             }
             existing_ordered = {
                 (m.participant_a_id.id, m.participant_b_id.id)
                 for m in existing_matches
+                if m.participant_a_id and m.participant_b_id
             }
 
             vals_list = []
@@ -144,6 +147,7 @@ class MiniCupGenerateScheduleWizard(models.TransientModel):
                 vals = {
                     'tournament_id': tournament.id,
                     'division_id': division.id,
+                    'stage': 'group',
                     'round_number': round_num,
                     'participant_a_id': pa_id,
                     'participant_b_id': pb_id,

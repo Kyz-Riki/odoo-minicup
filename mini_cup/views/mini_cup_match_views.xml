@@ -12,13 +12,19 @@
                 <field name="tournament_id" optional="show"/>
                 <field name="sport_id" optional="hide"/>
                 <field name="division_id"/>
-                <field name="round_number" string="Ronde"/>
+                <field name="stage" widget="badge" optional="show"
+                       decoration-info="stage == 'group'"
+                       decoration-warning="stage == 'knockout'"/>
+                <field name="pool_id" optional="show"/>
+                <field name="knockout_round" optional="show"/>
+                <field name="round_number" string="Ronde" optional="hide"/>
                 <field name="participant_a_id"/>
                 <field name="score_display" string="Skor" decoration-bf="1"/>
                 <field name="participant_b_id"/>
                 <field name="set_score_summary" string="Rincian Set" optional="show"/>
                 <field name="has_deuce_set" string="Jus" optional="show"/>
                 <field name="is_walkover" string="WO" optional="hide"/>
+                <field name="is_bye" string="BYE" optional="hide"/>
                 <field name="winner_id"/>
                 <field name="match_date" optional="show"/>
                 <field name="table_number" optional="hide"/>
@@ -79,6 +85,18 @@
                             <field name="scoring_type" invisible="1"/>
                             <field name="division_id" options="{'no_create': True}"
                                    attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="stage"
+                                   attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="pool_id" options="{'no_create': True}"
+                                   attrs="{'invisible': [('stage', '!=', 'group')], 'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="knockout_round"
+                                   attrs="{'invisible': [('stage', '!=', 'knockout')], 'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="bracket_side"
+                                   attrs="{'invisible': [('stage', '!=', 'knockout')], 'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="bracket_position"
+                                   attrs="{'invisible': [('stage', '!=', 'knockout')], 'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="next_match_id" readonly="1"
+                                   attrs="{'invisible': [('next_match_id', '=', False)]}"/>
                             <field name="round_number"
                                    attrs="{'readonly': [('state', 'in', ('done', 'cancelled'))]}"/>
                             <field name="match_date"
@@ -87,18 +105,24 @@
                                    attrs="{'readonly': [('state', 'in', ('done', 'cancelled'))]}"/>
                         </group>
                         <group string="Peserta &amp; Hasil">
+                            <field name="slot_a_label" readonly="1"
+                                   attrs="{'invisible': ['|', ('stage', '!=', 'knockout'), ('slot_a_label', '=', False)]}"/>
                             <field name="participant_a_id" options="{'no_create': True}"
                                    domain="[('tournament_id', '=', tournament_id), ('division_id', '=', division_id), ('id', '!=', participant_b_id)]"
                                    attrs="{'readonly': [('state', '!=', 'draft')]}"/>
                             <field name="grade_a" readonly="1"
                                    attrs="{'invisible': [('grade_a', '=', False)]}"/>
+                            <field name="slot_b_label" readonly="1"
+                                   attrs="{'invisible': ['|', ('stage', '!=', 'knockout'), ('slot_b_label', '=', False)]}"/>
                             <field name="participant_b_id" options="{'no_create': True}"
                                    domain="[('tournament_id', '=', tournament_id), ('division_id', '=', division_id), ('id', '!=', participant_a_id)]"
                                    attrs="{'readonly': [('state', '!=', 'draft')]}"/>
                             <field name="grade_b" readonly="1"
                                    attrs="{'invisible': [('grade_b', '=', False)]}"/>
+                            <field name="is_bye"
+                                   attrs="{'invisible': [('stage', '!=', 'knockout')], 'readonly': [('state', 'in', ('done', 'cancelled'))]}"/>
                             <field name="is_walkover"
-                                   attrs="{'readonly': [('state', 'in', ('done', 'cancelled'))]}"/>
+                                   attrs="{'invisible': [('is_bye', '=', True)], 'readonly': [('state', 'in', ('done', 'cancelled'))]}"/>
                             <field name="walkover_winner"
                                    attrs="{'invisible': [('is_walkover', '=', False)], 'required': [('is_walkover', '=', True)], 'readonly': [('state', 'in', ('done', 'cancelled'))]}"/>
                             <field name="score_display" readonly="1"/>
@@ -246,10 +270,16 @@
                 <filter name="filter_in_progress" string="Berlangsung" domain="[('state', '=', 'in_progress')]"/>
                 <filter name="filter_done" string="Selesai" domain="[('state', '=', 'done')]"/>
                 <separator/>
+                <filter name="filter_stage_group" string="Penyisihan Pool / Liga" domain="[('stage', '=', 'group')]"/>
+                <filter name="filter_stage_knockout" string="Babak Knockout" domain="[('stage', '=', 'knockout')]"/>
+                <separator/>
                 <filter name="filter_deuce" string="Ada Deuce (Jus)" domain="[('has_deuce_set', '=', True)]"/>
                 <filter name="filter_wo" string="Walkover (WO)" domain="[('is_walkover', '=', True)]"/>
                 <group expand="0" string="Group By">
                     <filter name="group_by_division" string="Kelas / Grade" context="{'group_by': 'division_id'}"/>
+                    <filter name="group_by_stage" string="Babak (Pool / Knockout)" context="{'group_by': 'stage'}"/>
+                    <filter name="group_by_pool" string="Pool / Grup" context="{'group_by': 'pool_id'}"/>
+                    <filter name="group_by_knockout_round" string="Babak Knockout" context="{'group_by': 'knockout_round'}"/>
                     <filter name="group_by_tournament" string="Turnamen" context="{'group_by': 'tournament_id'}"/>
                     <filter name="group_by_round" string="Ronde" context="{'group_by': 'round_number'}"/>
                     <filter name="group_by_state" string="Status" context="{'group_by': 'state'}"/>
@@ -263,5 +293,13 @@
         <field name="res_model">mini_cup.match</field>
         <field name="view_mode">tree,kanban,form,calendar</field>
         <field name="context">{'search_default_group_by_division': 1}</field>
+    </record>
+
+    <record id="action_mini_cup_match_knockout" model="ir.actions.act_window">
+        <field name="name">Bagan Knockout</field>
+        <field name="res_model">mini_cup.match</field>
+        <field name="view_mode">tree,kanban,form</field>
+        <field name="domain">[('stage', '=', 'knockout')]</field>
+        <field name="context">{'default_stage': 'knockout', 'search_default_group_by_division': 1, 'search_default_group_by_knockout_round': 1}</field>
     </record>
 </odoo>

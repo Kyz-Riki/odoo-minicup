@@ -11,6 +11,7 @@
                 <field name="code"/>
                 <field name="name"/>
                 <field name="sport_id"/>
+                <field name="tournament_format" optional="show"/>
                 <field name="best_of_label"/>
                 <field name="division_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
                 <field name="date_start"/>
@@ -35,9 +36,25 @@
                 <header>
                     <button name="action_start" type="object" string="Mulai Turnamen"
                             class="btn-primary" states="draft"/>
+                    <button name="action_open_import_registration_wizard" type="object"
+                            string="Import Peserta dari Registrasi"
+                            class="btn-secondary" states="draft,ongoing"/>
+                    <button name="action_open_generate_pool_wizard" type="object"
+                            string="Generate Pool &amp; Jadwal"
+                            class="btn-secondary"
+                            attrs="{'invisible': ['|', ('state', 'not in', ('draft', 'ongoing')), ('tournament_format', '!=', 'pool_knockout')]}"/>
+                    <button name="action_open_generate_knockout_wizard" type="object"
+                            string="Generate Bagan Knockout"
+                            class="btn-secondary"
+                            attrs="{'invisible': ['|', ('state', 'not in', ('draft', 'ongoing')), ('tournament_format', '=', 'league')]}"/>
+                    <button name="action_sync_pool_qualifiers" type="object"
+                            string="Sync Lolos Pool ke Bagan"
+                            class="btn-secondary"
+                            attrs="{'invisible': ['|', ('state', 'not in', ('draft', 'ongoing')), ('pool_count', '=', 0)]}"/>
                     <button name="action_open_generate_schedule_wizard" type="object"
                             string="Generate Jadwal Round Robin"
-                            class="btn-secondary" states="draft,ongoing"/>
+                            class="btn-secondary"
+                            attrs="{'invisible': ['|', ('state', 'not in', ('draft', 'ongoing')), ('tournament_format', '!=', 'league')]}"/>
                     <button name="action_recompute_standings" type="object"
                             string="Hitung Ulang Klasemen"
                             class="btn-secondary" states="draft,ongoing,done"/>
@@ -58,6 +75,11 @@
                                 class="oe_stat_button" icon="fa-users">
                             <field name="participant_count" widget="statinfo" string="Peserta"/>
                         </button>
+                        <button name="action_view_pools" type="object"
+                                class="oe_stat_button" icon="fa-th-large"
+                                attrs="{'invisible': [('tournament_format', '!=', 'pool_knockout')]}">
+                            <field name="pool_count" widget="statinfo" string="Pool"/>
+                        </button>
                         <button name="action_view_matches" type="object"
                                 class="oe_stat_button" icon="fa-table">
                             <div class="o_field_widget o_stat_info">
@@ -66,6 +88,11 @@
                                 </span>
                                 <span class="o_stat_text">Pertandingan</span>
                             </div>
+                        </button>
+                        <button name="action_view_knockout_matches" type="object"
+                                class="oe_stat_button" icon="fa-sitemap"
+                                attrs="{'invisible': [('tournament_format', '=', 'league')]}">
+                            <field name="knockout_match_count" widget="statinfo" string="Knockout"/>
                         </button>
                         <button name="action_view_standings" type="object"
                                 class="oe_stat_button" icon="fa-trophy">
@@ -84,7 +111,14 @@
                         <group string="Informasi Turnamen">
                             <field name="sport_id" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
                             <field name="scoring_type" invisible="1"/>
+                            <field name="has_bc_mode_options" invisible="1"/>
+                            <field name="available_registration_ids" invisible="1"/>
+                            <field name="tournament_format" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="third_place_mode"
+                                   attrs="{'invisible': [('tournament_format', '=', 'league')], 'readonly': [('state', '!=', 'draft')]}"/>
                             <field name="best_of_label" readonly="1"/>
+                            <field name="bc_division_mode" widget="radio" options="{'horizontal': true}"
+                                   attrs="{'invisible': [('has_bc_mode_options', '=', False)], 'readonly': ['|', ('state', '!=', 'draft'), ('participant_count', '>', 0)]}"/>
                             <field name="division_ids" widget="many2many_tags"
                                    options="{'color_field': 'color', 'no_create': True}"
                                    attrs="{'readonly': [('state', 'in', ('done', 'cancelled'))]}"/>
@@ -103,11 +137,12 @@
                                       decoration-bf="rank == 1"
                                       decoration-info="rank in (2, 3)">
                                     <field name="division_id"/>
+                                    <field name="pool_id" optional="show"/>
                                     <field name="rank" string="Pos"/>
                                     <field name="participant_id"/>
                                     <field name="player_grade" widget="badge"
                                            decoration-danger="player_grade == 'a_plus'"
-                                           decoration-warning="player_grade == 'a'"
+                                           decoration-warning="player_grade in ('a', 'b_plus')"
                                            decoration-info="player_grade == 'b'"
                                            decoration-success="player_grade == 'c'"/>
                                     <field name="matches_played" string="Main"/>
@@ -122,28 +157,55 @@
                                     <field name="points_conceded" string="Poin (-)"/>
                                     <field name="point_diff" string="Sel. Poin"/>
                                     <field name="standing_points" string="Poin Klasemen" decoration-bf="1"/>
+                                    <field name="is_qualified" string="Lolos" optional="show"/>
+                                </tree>
+                            </field>
+                        </page>
+
+                        <page string="Pool Penyisihan" name="pools"
+                              attrs="{'invisible': [('tournament_format', '!=', 'pool_knockout')]}">
+                            <field name="pool_ids" context="{'default_tournament_id': active_id}">
+                                <tree decoration-success="is_completed == True">
+                                    <field name="sport_id" invisible="1"/>
+                                    <field name="division_id"/>
+                                    <field name="name"/>
+                                    <field name="bracket_side" widget="badge"/>
+                                    <field name="table_number"/>
+                                    <field name="schedule_datetime"/>
+                                    <field name="participant_count" string="Peserta"/>
+                                    <field name="match_done_count" string="Selesai"/>
+                                    <field name="match_count" string="Total Match"/>
+                                    <field name="qualifiers_count" string="Lolos"/>
+                                    <field name="is_completed" string="Selesai?"/>
                                 </tree>
                             </field>
                         </page>
 
                         <page string="Peserta" name="participants">
                             <div class="alert alert-info py-2 mb-2" role="alert">
-                                Pilih <strong>Grade Asal</strong> (A+, A, B, atau C) agar sistem otomatis menempatkan
-                                peserta ke kelas yang sesuai (<strong>Grade A+ &amp; A</strong> digabung,
-                                <strong>Grade B</strong> dan <strong>Grade C</strong> terpisah).
+                                Klik tombol <strong>Import Peserta dari Registrasi</strong> di atas untuk menarik
+                                semua peserta otomatis dari <strong>Tournament Registration</strong>, atau pilih manual
+                                dari kolom <strong>Registrasi Turnamen</strong> / <strong>Karyawan (Employee)</strong>
+                                agar Nama, Departemen, Grade, dan Kelas terisi otomatis.
                             </div>
                             <field name="participant_ids"
                                    context="{'default_tournament_id': active_id}"
                                    attrs="{'readonly': [('state', 'in', ('done', 'cancelled'))]}">
                                 <tree editable="bottom">
+                                    <field name="tournament_id" invisible="1"/>
                                     <field name="sport_id" invisible="1"/>
+                                    <field name="registration_id"
+                                           domain="[('id', 'in', parent.available_registration_ids)]"
+                                           options="{'no_create': True}"/>
+                                    <field name="employee_id" options="{'no_create': True}"/>
                                     <field name="name"/>
                                     <field name="player_grade"/>
                                     <field name="division_id"
                                            domain="[('id', 'in', parent.division_ids)]"
                                            options="{'no_create': True}"/>
+                                    <field name="pool_id" optional="show" options="{'no_create': True}"/>
                                     <field name="department"/>
-                                    <field name="partner_id" optional="hide"/>
+                                    <field name="gender" optional="hide"/>
                                     <field name="participant_type" optional="hide"/>
                                 </tree>
                             </field>
@@ -154,9 +216,14 @@
                                 <tree decoration-success="state == 'done'"
                                       decoration-info="state == 'in_progress'"
                                       decoration-muted="state == 'cancelled'">
+                                    <field name="tournament_id" invisible="1"/>
+                                    <field name="sport_id" invisible="1"/>
                                     <field name="reference"/>
                                     <field name="division_id"/>
-                                    <field name="round_number"/>
+                                    <field name="stage" widget="badge"/>
+                                    <field name="pool_id" optional="show"/>
+                                    <field name="knockout_round" optional="show"/>
+                                    <field name="round_number" optional="hide"/>
                                     <field name="participant_a_id"/>
                                     <field name="score_display" decoration-bf="1"/>
                                     <field name="participant_b_id"/>

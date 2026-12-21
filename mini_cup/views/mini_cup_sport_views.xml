@@ -83,6 +83,7 @@
                                     <field name="name"/>
                                     <field name="code"/>
                                     <field name="allowed_grades"/>
+                                    <field name="default_in_tournament"/>
                                     <field name="description"/>
                                     <field name="active"/>
                                 </tree>

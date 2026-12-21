@@ -13,14 +13,13 @@ Modul Odoo 16 untuk pengelolaan turnamen dan perhitungan klasemen **Mini Cup** y
   - **Deuce (Jus)**: saat mencapai `10-10`, permainan berlanjut tanpa batas atas hingga selisih tepat **2 poin** (contoh valid: `12-10`, `13-11`, `15-13`; otomatis menolak `11-10`, `13-10`, `12-9`, dll.).
 - **Dukungan Walkover (WO)**: Kemenangan otomatis `3-0` (poin `33-0`) dengan pencatatan poin kalah WO terpisah (`0` poin).
 
-### 2. Pemisahan 3 Kelas / Grade Terpisah
-Data master default Tenis Meja sudah menyiapkan 3 kelas yang sepenuhnya terpisah (jadwal, peserta, pertandingan, maupun klasemen):
-1. **Grade A+ & A** *(digabung dalam 1 kelas/klasemen; badge grade asal `Grade A+` / `Grade A` tetap tampil pada profil peserta dan klasemen)*
-2. **Grade B** *(terpisah)*
-3. **Grade C** *(terpisah)*
-
-Validasi otomatis memastikan:
-- Memilih `Grade Asal` (`A+`, `A`, `B`, atau `C`) otomatis mengarahkan peserta ke kelas yang tepat.
+### 2. Pemisahan 3 Kelas / Grade Terpisah & Integrasi Employee / Registrasi
+- Terhubung langsung ke **Karyawan (`hr.employee`)** dan **`tournament_registration`** (tidak lagi memakai Contacts/`res.partner`).
+- Tersedia tombol **Import Peserta dari Registrasi** (1-klik) di form Turnamen yang otomatis menarik karyawan terdaftar, departemen, dan grade dari `tournament.registration` lalu menempatkannya ke 3 kelas terpisah:
+  1. **Grade A+ & A** *(digabung dalam 1 kelas/klasemen; badge grade asal `Grade A+` / `Grade A` tetap tampil pada profil peserta dan klasemen)*
+  2. **Grade B** *(terpisah)*
+  3. **Grade C** *(terpisah)*
+- Memilih peserta secara manual dari **Registrasi Turnamen** atau **Karyawan (Employee)** juga otomatis mengisi Nama, Departemen, Grade Asal, dan Kelas.
 - Peserta dari kelas berbeda **tidak dapat dipertemukan** dalam satu pertandingan.
 
 ### 3. Perhitungan Klasemen Otomatis & Tiebreaker
@@ -59,7 +58,7 @@ Untuk menambahkan cabang olahraga lain (tanpa perlu menulis kode, atau dengan mo
 ## Alur Penggunaan Singkat
 
 1. Buka **Mini Cup → Turnamen → New**, beri nama turnamen (misal *Mini Cup Tenis Meja 2026*). Cabang olahraga **Tenis Meja** beserta 3 kelas (**Grade A+ & A**, **Grade B**, **Grade C**) dan aturan **Best of 5, 11 poin, Deuce** otomatis terisi.
-2. Pada tab **Peserta**, masukkan pemain dan pilih **Grade Asal** (`A+`, `A`, `B`, atau `C`) — kolom kelas akan terisi otomatis.
+2. Klik **Import Peserta dari Registrasi** untuk menarik otomatis seluruh peserta Tenis Meja dari `tournament_registration` (beserta Employee, Departemen, dan Grade A+/A/B/C), atau tambah manual pada tab **Peserta** dengan memilih dari **Registrasi Turnamen** / **Karyawan (Employee)**.
 3. Klik **Mulai Turnamen**, lalu klik **Generate Jadwal Round Robin** untuk membuat jadwal pertandingan otomatis per kelas.
 4. Buka menu **Pertandingan**, input skor per set (Set 1–5) pada setiap pertandingan, lalu klik **Selesai & Update Klasemen**.
 5. Pantau klasemen terpisah per kelas melalui menu **Klasemen → Grade A+ & A / Grade B / Grade C**, atau cetak via tombol **Cetak Klasemen (PDF)** di form Turnamen.
