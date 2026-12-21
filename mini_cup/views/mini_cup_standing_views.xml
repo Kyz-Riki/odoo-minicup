@@ -17,7 +17,7 @@
                 <field name="employee_id" optional="hide"/>
                 <field name="player_grade" widget="badge"
                        decoration-danger="player_grade == 'a_plus'"
-                       decoration-warning="player_grade in ('a', 'b_plus')"
+                       decoration-warning="player_grade == 'a'"
                        decoration-info="player_grade == 'b'"
                        decoration-success="player_grade == 'c'"/>
                 <field name="department" optional="hide"/>
@@ -80,6 +80,8 @@
                 <field name="tournament_id"/>
                 <field name="division_id"/>
                 <field name="sport_id"/>
+                <filter name="filter_grade_all" string="Kelas Semua Grade (Open)"
+                        domain="[('division_code', '=', 'ALL_GRADES')]"/>
                 <filter name="filter_grade_a_plus_a" string="Kelas Grade A+ &amp; A"
                         domain="[('division_code', '=', 'A_PLUS_A')]"/>
                 <filter name="filter_grade_b" string="Kelas Grade B"
@@ -108,6 +110,14 @@
         <field name="res_model">mini_cup.standing</field>
         <field name="view_mode">tree,graph,pivot</field>
         <field name="context">{'search_default_group_by_division': 1}</field>
+    </record>
+
+    <record id="action_mini_cup_standing_grade_all" model="ir.actions.act_window">
+        <field name="name">Klasemen - Semua Grade (Open)</field>
+        <field name="res_model">mini_cup.standing</field>
+        <field name="view_mode">tree,graph,pivot</field>
+        <field name="domain">[('division_code', '=', 'ALL_GRADES')]</field>
+        <field name="context">{'search_default_group_by_tournament': 1}</field>
     </record>
 
     <record id="action_mini_cup_standing_grade_a" model="ir.actions.act_window">

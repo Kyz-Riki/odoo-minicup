@@ -111,14 +111,11 @@
                         <group string="Informasi Turnamen">
                             <field name="sport_id" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
                             <field name="scoring_type" invisible="1"/>
-                            <field name="has_bc_mode_options" invisible="1"/>
                             <field name="available_registration_ids" invisible="1"/>
                             <field name="tournament_format" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
                             <field name="third_place_mode"
                                    attrs="{'invisible': [('tournament_format', '=', 'league')], 'readonly': [('state', '!=', 'draft')]}"/>
                             <field name="best_of_label" readonly="1"/>
-                            <field name="bc_division_mode" widget="radio" options="{'horizontal': true}"
-                                   attrs="{'invisible': [('has_bc_mode_options', '=', False)], 'readonly': ['|', ('state', '!=', 'draft'), ('participant_count', '>', 0)]}"/>
                             <field name="division_ids" widget="many2many_tags"
                                    options="{'color_field': 'color', 'no_create': True}"
                                    attrs="{'readonly': [('state', 'in', ('done', 'cancelled'))]}"/>
@@ -142,7 +139,7 @@
                                     <field name="participant_id"/>
                                     <field name="player_grade" widget="badge"
                                            decoration-danger="player_grade == 'a_plus'"
-                                           decoration-warning="player_grade in ('a', 'b_plus')"
+                                           decoration-warning="player_grade == 'a'"
                                            decoration-info="player_grade == 'b'"
                                            decoration-success="player_grade == 'c'"/>
                                     <field name="matches_played" string="Main"/>

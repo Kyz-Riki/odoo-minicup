@@ -14,7 +14,7 @@
                 <field name="registration_id" optional="hide"/>
                 <field name="player_grade" widget="badge"
                        decoration-danger="player_grade == 'a_plus'"
-                       decoration-warning="player_grade in ('a', 'b_plus')"
+                       decoration-warning="player_grade == 'a'"
                        decoration-info="player_grade == 'b'"
                        decoration-success="player_grade == 'c'"/>
                 <field name="gender" optional="hide"/>

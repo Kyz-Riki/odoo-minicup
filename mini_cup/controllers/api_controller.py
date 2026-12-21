@@ -14,7 +14,6 @@ CORS_HEADERS = {
 GRADE_LABELS = {
     'a_plus': 'A+',
     'a': 'A',
-    'b_plus': 'B+',
     'b': 'B',
     'c': 'C',
     'other': 'Lainnya',

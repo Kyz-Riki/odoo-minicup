@@ -19,6 +19,12 @@
               action="action_mini_cup_standing"
               sequence="10"/>
 
+    <menuitem id="menu_mini_cup_standing_grade_all"
+              name="Semua Grade (Open)"
+              parent="menu_mini_cup_standings_root"
+              action="action_mini_cup_standing_grade_all"
+              sequence="15"/>
+
     <menuitem id="menu_mini_cup_standing_grade_a"
               name="Grade A+ &amp; A"
               parent="menu_mini_cup_standings_root"

@@ -9,11 +9,10 @@ from odoo.exceptions import UserError
 GRADE_SEED_ORDER = {
     'a_plus': 1,
     'a': 2,
-    'b_plus': 3,
-    'b': 4,
-    'c': 5,
-    'other': 6,
-    False: 7,
+    'b': 3,
+    'c': 4,
+    'other': 5,
+    False: 6,
 }
 
 
@@ -101,7 +100,7 @@ class MiniCupGeneratePoolWizard(models.TransientModel):
     def _distribute_participants(participants, num_pools, seeded=True):
         """Distribute participant records across `num_pools` buckets.
 
-        In `seeded` mode, groups by grade priority (A+ -> A -> B+ -> B -> C),
+        In `seeded` mode, groups by grade priority (A+ -> A -> B -> C),
         shuffles within the same grade, then deals using snake-draft order
         (0..k-1, k-1..0) so top grades are evenly spread across pools.
         """
@@ -111,7 +110,7 @@ class MiniCupGeneratePoolWizard(models.TransientModel):
             rng = random.Random()
             items.sort(
                 key=lambda p: (
-                    GRADE_SEED_ORDER.get(p.player_grade, 7),
+                    GRADE_SEED_ORDER.get(p.player_grade, 6),
                     rng.random(),
                 )
             )

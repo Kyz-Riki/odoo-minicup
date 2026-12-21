@@ -65,7 +65,6 @@ class MiniCupParticipant(models.Model):
         selection=[
             ('a_plus', 'Grade A+'),
             ('a', 'Grade A'),
-            ('b_plus', 'Grade B+'),
             ('b', 'Grade B'),
             ('c', 'Grade C'),
             ('other', 'Lainnya'),

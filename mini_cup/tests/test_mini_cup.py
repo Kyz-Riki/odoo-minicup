@@ -557,19 +557,18 @@ class TestMiniCupTableTennis(TransactionCase):
             sf_matches[0].action_reset_draft()
 
     def test_09_merged_grade_b_and_c_mode(self):
-        """Verify optional merged Grade B & C mode works alongside default separate mode."""
+        """Verify optional merged Grade B & C division works directly via division_ids."""
         div_bc = self.env.ref('mini_cup.division_tt_b_c')
 
-        # Existing/default tournament stays in separate mode with 3 classes
-        self.assertEqual(self.tournament.bc_division_mode, 'separate')
+        # Existing/default tournament keeps 3 default separate classes
+        self.assertEqual(self.tournament.division_ids, self.div_a | self.div_b | self.div_c)
         self.assertNotIn(div_bc, self.tournament.division_ids)
-        self.assertTrue(self.tournament.has_bc_mode_options)
 
-        # Create a new tournament with Grade B & C merged
+        # Create a new tournament selecting Grade A+ & A and merged Grade B & C directly
         t_merged = self.env['mini_cup.tournament'].create({
             'name': 'Mini Cup B&C Gabungan',
             'sport_id': self.sport_tt.id,
-            'bc_division_mode': 'merged',
+            'division_ids': [(6, 0, [self.div_a.id, div_bc.id])],
         })
         self.assertEqual(len(t_merged.division_ids), 2)
         self.assertIn(self.div_a, t_merged.division_ids)
@@ -597,9 +596,9 @@ class TestMiniCupTableTennis(TransactionCase):
         self.assertEqual(p_b.player_grade, 'b')
         self.assertEqual(p_c.player_grade, 'c')
 
-        # Switching mode after participants exist must be blocked
+        # Removing a division after participants exist must be blocked
         with self.assertRaises(ValidationError):
-            t_merged.write({'bc_division_mode': 'separate'})
+            t_merged.write({'division_ids': [(6, 0, [self.div_a.id, self.div_b.id, self.div_c.id])]})
 
         # Overlapping divisions (Grade B + Grade B & C together) must be blocked
         with self.assertRaises(ValidationError):
@@ -609,16 +608,101 @@ class TestMiniCupTableTennis(TransactionCase):
                 'division_ids': [(6, 0, [self.div_a.id, self.div_b.id, div_bc.id])],
             })
 
-        # Switching mode works freely before participants are added
+        # Switching divisions works freely before participants are added
         t_switch = self.env['mini_cup.tournament'].create({
             'name': 'Mini Cup Switchable',
             'sport_id': self.sport_tt.id,
         })
         self.assertEqual(len(t_switch.division_ids), 3)
-        t_switch.write({'bc_division_mode': 'merged'})
+        t_switch.write({'division_ids': [(6, 0, [self.div_a.id, div_bc.id])]})
         self.assertEqual(t_switch.division_ids, self.div_a | div_bc)
-        t_switch.write({'bc_division_mode': 'separate'})
+        t_switch.write({'division_ids': [(6, 0, [self.div_a.id, self.div_b.id, self.div_c.id])]})
         self.assertEqual(t_switch.division_ids, self.div_a | self.div_b | self.div_c)
+
+    def test_10_merged_all_grades_mode(self):
+        """Verify optional Semua Grade (Open) division works directly via division_ids."""
+        div_all = self.env.ref('mini_cup.division_tt_all')
+        div_bc = self.env.ref('mini_cup.division_tt_b_c')
+
+        # Create tournament selecting Semua Grade (Open) directly
+        t_all = self.env['mini_cup.tournament'].create({
+            'name': 'Mini Cup Semua Grade (Open)',
+            'sport_id': self.sport_tt.id,
+            'division_ids': [(6, 0, [div_all.id])],
+        })
+        self.assertEqual(t_all.division_ids, div_all)
+
+        # Every grade resolves to ALL_GRADES while preserving original player_grade
+        for g in ('a_plus', 'a', 'b', 'c'):
+            self.assertEqual(t_all.resolve_division_for_grade(g), div_all)
+
+        p_a = self.env['mini_cup.participant'].create({
+            'name': 'Alan (A+)',
+            'tournament_id': t_all.id,
+            'player_grade': 'a_plus',
+        })
+        p_b = self.env['mini_cup.participant'].create({
+            'name': 'Budi (B)',
+            'tournament_id': t_all.id,
+            'player_grade': 'b',
+        })
+        p_c = self.env['mini_cup.participant'].create({
+            'name': 'Citra (C)',
+            'tournament_id': t_all.id,
+            'player_grade': 'c',
+        })
+        self.assertEqual(p_a.division_id, div_all)
+        self.assertEqual(p_b.division_id, div_all)
+        self.assertEqual(p_c.division_id, div_all)
+        self.assertEqual(p_a.player_grade, 'a_plus')
+        self.assertEqual(p_b.player_grade, 'b')
+        self.assertEqual(p_c.player_grade, 'c')
+
+        # Different original grades can play each other directly in the same ALL_GRADES class
+        match = self.env['mini_cup.match'].create({
+            'tournament_id': t_all.id,
+            'division_id': div_all.id,
+            'participant_a_id': p_a.id,
+            'participant_b_id': p_c.id,
+            'is_walkover': True,
+            'walkover_winner': 'a',
+        })
+        match.action_done()
+        self.assertEqual(match.winner_id, p_a)
+
+        # All participants share 1 combined standing table
+        standings = self.env['mini_cup.standing'].search([
+            ('tournament_id', '=', t_all.id),
+            ('division_id', '=', div_all.id),
+        ])
+        self.assertEqual(len(standings), 3)
+
+        # Removing ALL_GRADES after participants exist must be blocked
+        with self.assertRaises(ValidationError):
+            t_all.write({'division_ids': [(6, 0, [self.div_a.id, self.div_b.id, self.div_c.id])]})
+
+        # Overlapping divisions (A+ & A + Semua Grade) must be blocked
+        with self.assertRaises(ValidationError):
+            self.env['mini_cup.tournament'].create({
+                'name': 'Invalid Open Overlap',
+                'sport_id': self.sport_tt.id,
+                'division_ids': [(6, 0, [self.div_a.id, div_all.id])],
+            })
+
+        # Switching freely across division combinations works before participants exist
+        t_switch = self.env['mini_cup.tournament'].create({
+            'name': 'Mini Cup All Modes Switch',
+            'sport_id': self.sport_tt.id,
+        })
+        self.assertEqual(t_switch.division_ids, self.div_a | self.div_b | self.div_c)
+        t_switch.write({'division_ids': [(6, 0, [div_all.id])]})
+        self.assertEqual(t_switch.division_ids, div_all)
+        t_switch.write({'division_ids': [(6, 0, [self.div_a.id, self.div_b.id, self.div_c.id])]})
+        self.assertEqual(t_switch.division_ids, self.div_a | self.div_b | self.div_c)
+        t_switch.write({'division_ids': [(6, 0, [div_all.id])]})
+        self.assertEqual(t_switch.division_ids, div_all)
+        t_switch.write({'division_ids': [(6, 0, [self.div_a.id, div_bc.id])]})
+        self.assertEqual(t_switch.division_ids, self.div_a | div_bc)
 
 
 

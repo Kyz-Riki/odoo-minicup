@@ -61,10 +61,6 @@ class MiniCupDivision(models.Model):
             'aplus': 'a_plus',
             'a_plus': 'a_plus',
             'a': 'a',
-            'b+': 'b_plus',
-            'b plus': 'b_plus',
-            'bplus': 'b_plus',
-            'b_plus': 'b_plus',
             'b': 'b',
             'c': 'c',
             'other': 'other',
@@ -90,6 +86,12 @@ class MiniCupDivision(models.Model):
         # Fallback inference from code / name for standard classes
         code = (self.code or '').strip().upper()
         name = (self.name or '').strip().lower()
+        if (
+            code in ('ALL_GRADES', 'ALL', 'OPEN', 'SEMUA', 'SEMUA_GRADE')
+            or 'semua grade' in name
+            or 'semua kelas' in name
+        ):
+            return {'a_plus', 'a', 'b', 'c'}
         if code in ('A_PLUS_A', 'A+A', 'A_PLUS_AND_A') or ('a+' in name and 'a' in name):
             return {'a_plus', 'a'}
         if code in ('B_C', 'B&C', 'B_AND_C') or 'b & c' in name or 'b&c' in name or 'b dan c' in name:
@@ -98,8 +100,6 @@ class MiniCupDivision(models.Model):
             return {'a_plus'}
         if code == 'A' or name in ('a', 'grade a', 'kelas a'):
             return {'a'}
-        if code == 'B_PLUS' or name in ('b+', 'grade b+', 'kelas b+'):
-            return {'b_plus'}
         if code == 'B' or name in ('b', 'grade b', 'kelas b'):
             return {'b'}
         if code == 'C' or name in ('c', 'grade c', 'kelas c'):

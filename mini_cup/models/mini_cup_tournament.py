@@ -115,22 +115,6 @@ class MiniCupTournament(models.Model):
         required=True,
         tracking=True,
     )
-    bc_division_mode = fields.Selection(
-        selection=[
-            ('separate', 'Pisah (Grade B & Grade C)'),
-            ('merged', 'Gabung (Grade B & C)'),
-        ],
-        string='Mode Grade B & C',
-        default='separate',
-        required=True,
-        tracking=True,
-        help='Pilih apakah Grade B dan Grade C dipisah menjadi 2 kelas atau digabung menjadi 1 kelas '
-             '(seperti konsep Grade A+ & A). Bisa diubah sebelum ada peserta terdaftar.',
-    )
-    has_bc_mode_options = fields.Boolean(
-        string='Punya Opsi Gabung B & C',
-        compute='_compute_has_bc_mode_options',
-    )
     division_ids = fields.Many2many(
         comodel_name='mini_cup.division',
         relation='mini_cup_tournament_division_rel',
@@ -139,7 +123,9 @@ class MiniCupTournament(models.Model):
         string='Kelas / Grade Aktif',
         domain="[('sport_id', '=', sport_id)]",
         default=_default_division_ids,
-        help='Setiap kelas/grade memiliki jadwal pertandingan dan tabel klasemen yang terpisah.',
+        help='Pilih kelas/grade yang dipertandingkan pada turnamen ini (misal: Grade A+ & A, '
+             'Grade B, Grade C, Grade B & C, atau Semua Grade (Open)). Setiap kelas memiliki '
+             'jadwal pertandingan dan tabel klasemen yang terpisah.',
     )
 
     # Tournament-level rule snapshot (copied from sport, customizable per tournament)
@@ -416,33 +402,6 @@ class MiniCupTournament(models.Model):
             'skipped_details': skipped_details,
         }
 
-    @api.depends('sport_id', 'sport_id.division_ids', 'sport_id.division_ids.allowed_grades', 'sport_id.division_ids.active')
-    def _compute_has_bc_mode_options(self):
-        for rec in self:
-            sep_b, sep_c, merged_bc = rec._get_bc_mode_divisions()
-            rec.has_bc_mode_options = bool(merged_bc and (sep_b or sep_c))
-
-    def _get_bc_mode_divisions(self, sport=None):
-        """Return tuple (separate_b, separate_c, merged_bc) divisions for `sport`."""
-        sport = sport or self.sport_id
-        Division = self.env['mini_cup.division']
-        if not sport:
-            return Division, Division, Division
-        divs = sport.division_ids.filtered('active')
-        sep_b = divs.filtered(lambda d: d.get_allowed_grade_set() == {'b'})[:1]
-        sep_c = divs.filtered(lambda d: d.get_allowed_grade_set() == {'c'})[:1]
-        merged_bc = divs.filtered(lambda d: d.get_allowed_grade_set() == {'b', 'c'})[:1]
-        return sep_b, sep_c, merged_bc
-
-    def _apply_bc_mode_to_divisions(self, divisions, mode, sport=None):
-        """Swap separate B/C divisions with merged B & C division according to `mode`."""
-        sep_b, sep_c, merged_bc = self._get_bc_mode_divisions(sport=sport)
-        if not merged_bc or not (sep_b or sep_c):
-            return divisions
-        if mode == 'merged':
-            return (divisions - sep_b - sep_c) | merged_bc
-        return (divisions - merged_bc) | sep_b | sep_c
-
     def _check_removed_divisions_empty(self, old_divisions, new_divisions):
         """Prevent removing divisions from a tournament that already has active participants in them."""
         removed = old_divisions - new_divisions
@@ -462,25 +421,16 @@ class MiniCupTournament(models.Model):
                     % (div.name, count)
                 )
 
-    @api.onchange('bc_division_mode')
-    def _onchange_bc_division_mode(self):
-        if not self.sport_id or not self.bc_division_mode:
-            return
-        new_divs = self._apply_bc_mode_to_divisions(self.division_ids, self.bc_division_mode)
-        self.division_ids = [(6, 0, new_divs.ids)]
-
     @api.onchange('sport_id')
     def _onchange_sport_id(self):
         if self.sport_id:
             for field_name in self._RULE_FIELDS:
                 setattr(self, field_name, getattr(self.sport_id, field_name))
-            self.bc_division_mode = 'separate'
             default_divs = self.sport_id.division_ids.filtered(
                 lambda d: d.active and d.default_in_tournament
             )
             self.division_ids = [(6, 0, default_divs.ids)]
         else:
-            self.bc_division_mode = 'separate'
             self.division_ids = [(5, 0, 0)]
 
     @api.constrains('date_start', 'date_end')
@@ -507,7 +457,7 @@ class MiniCupTournament(models.Model):
                         grade_label = grade_key.upper().replace('_', '+')
                         raise ValidationError(
                             _('Kelas "%s" dan "%s" tidak boleh aktif bersamaan karena sama-sama '
-                              'menampung Grade %s. Gunakan Mode Grade B & C (Pisah atau Gabung).')
+                              'menampung Grade %s. Hapus salah satu kelas dari Kelas / Grade Aktif terlebih dahulu.')
                             % (seen_grades[grade_key].name, div.name, grade_label)
                         )
                     seen_grades[grade_key] = div
@@ -564,25 +514,14 @@ class MiniCupTournament(models.Model):
                     default_divs = sport.division_ids.filtered(
                         lambda d: d.active and d.default_in_tournament
                     )
-                    mode = vals.get('bc_division_mode', 'separate')
-                    resolved_divs = self._apply_bc_mode_to_divisions(
-                        default_divs, mode, sport=sport
-                    )
-                    if resolved_divs:
-                        vals['division_ids'] = [(6, 0, resolved_divs.ids)]
+                    if default_divs:
+                        vals['division_ids'] = [(6, 0, default_divs.ids)]
         return super().create(vals_list)
 
     def write(self, vals):
         old_divisions_map = {rec.id: rec.division_ids for rec in self}
         res = super().write(vals)
-        if 'bc_division_mode' in vals and 'division_ids' not in vals:
-            for rec in self:
-                old_divs = old_divisions_map[rec.id]
-                new_divs = rec._apply_bc_mode_to_divisions(old_divs, vals['bc_division_mode'])
-                if new_divs != old_divs:
-                    rec._check_removed_divisions_empty(old_divs, new_divs)
-                    super(MiniCupTournament, rec).write({'division_ids': [(6, 0, new_divs.ids)]})
-        elif 'division_ids' in vals:
+        if 'division_ids' in vals:
             for rec in self:
                 rec._check_removed_divisions_empty(old_divisions_map[rec.id], rec.division_ids)
         point_fields = {'win_points', 'draw_points', 'loss_points', 'forfeit_loss_points'}
